@@ -10,7 +10,7 @@
                     <p data-expression-prompt>Enter an Expression to <a href="#" data-expression-help>validate</a> the data in this field:</p>
                     <p data-expression-example>(Examples of expressions include [field1] + [field2] and [field1] &lt; 5)</p>
                     <textarea data-expression-input spellcheck="false"></textarea>
-                    <div class="expression-options-row">
+                    <div class="expression-options-row" hidden>
                         <label class="expression-option">
                             <input type="checkbox" data-expression-natural>
                             <span>Interpret natural writing</span>
@@ -21,12 +21,12 @@
                         </label>
                     </div>
                     <div class="expression-builder-preview" data-expression-preview>
-                        <div><strong>JavaScript:</strong> <code data-expression-js></code></div>
+                        <div hidden><strong>JavaScript:</strong> <code data-expression-js></code></div>
                         <div><strong>Result:</strong> <span data-expression-result></span></div>
                     </div>
-                    <div class="expression-javascript-editor" data-expression-js-editor hidden>
+                    <div class="expression-javascript-editor" data-expression-js-editor>
                         <label>
-                            JavaScript function
+                            Resulting JavaScript
                             <textarea data-expression-js-input spellcheck="false"></textarea>
                         </label>
                     </div>
@@ -34,11 +34,11 @@
                 <div class="expression-builder-actions">
                     <button class="primary" type="submit">OK</button>
                     <button type="button" data-expression-cancel>Cancel</button>
-                    <button type="button" data-expression-help-button>Help</button>
-                    <button type="button" data-expression-less>&lt;&lt; Less</button>
+                    <button type="button" data-script-help>Help</button>
+                    <button type="button" data-expression-less hidden>&lt;&lt; Less</button>
                 </div>
                 <p class="expression-builder-error" data-expression-error hidden></p>
-                <div class="expression-browser" data-expression-browser>
+                <div class="expression-browser" data-expression-browser hidden>
                     <section>
                         <h3>Expression Elements</h3>
                         <div class="expression-list expression-tree" data-expression-elements></div>
@@ -52,7 +52,7 @@
                         <div class="expression-list" data-expression-values></div>
                     </section>
                 </div>
-                <div class="expression-builder-description" data-expression-description></div>
+                <div class="expression-builder-description" data-expression-description hidden></div>
             </div>
         </form>
     </dialog>

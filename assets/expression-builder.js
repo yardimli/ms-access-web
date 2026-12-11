@@ -221,20 +221,21 @@
             ? options.blockedFieldNames.map(name => String(name).toLowerCase())
             : (purpose === 'calculated' && options.fieldName ? [String(options.fieldName).toLowerCase()] : []);
         const allowInitialFieldFallback = purpose === 'validation' && allowFieldReferences && options.fieldName;
-        const initialExpression = options.expression || (allowInitialFieldFallback ? `[${options.fieldName}]` : '');
+        const initialExpression = options.expression || '';
 
         let elementMode = allowFieldReferences ? 'table' : 'functions';
         let selectedCategory = columns[0]?.name || '';
         let selectedValue = '<Value>';
         let generatedJavascript = options.javascript || '';
         let lastConvertedExpression = generatedJavascript ? initialExpression.trim() : '';
-        let lastConvertedNatural = Boolean(options.interpretNatural);
+        let lastConvertedNatural = true;
         let debounceTimer = null;
         let pendingController = null;
 
         textarea.value = initialExpression;
         jsInput.value = generatedJavascript;
-        naturalInput.checked = Boolean(options.interpretNatural);
+        naturalInput.checked = true;
+        jsToggle.checked = true;
 
         if (purpose === 'default' && !allowFieldReferences) {
             promptText.innerHTML = 'Enter an expression for the default value in this field:';
@@ -246,6 +247,11 @@
             promptText.innerHTML = 'Enter an expression to calculate the value in this field:';
             exampleText.textContent = '(Examples of expressions include [field1] + [field2] and [Quantity] * [Price])';
         }
+
+        promptText.textContent = purpose === 'validation' ? 'Describe when this field should be valid:' : purpose === 'calculated' ? 'Describe how this field should be calculated:' : 'Describe the default value you want:';
+        exampleText.textContent = 'AI maps your instructions to the available fields and generates JavaScript.';
+        textarea.setAttribute('aria-label', 'AI instructions');
+        jsInput.setAttribute('aria-label', 'Resulting JavaScript');
 
         function setError(message) {
             error.textContent = message;

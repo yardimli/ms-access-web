@@ -57,7 +57,8 @@ function mysql_type_for_acaciadb_type(string $type): string
         'Date/Time', 'Date & Time' => 'DATETIME NULL',
         'Yes/No' => 'TINYINT(1) NULL DEFAULT 0',
         'Long Text', 'Rich Text', 'HTML Text' => 'TEXT NULL',
-        'Attachment', 'Hyperlink', 'Lookup & Relationship', 'Calculated Field' => 'VARCHAR(255) NULL',
+        'Attachment' => 'LONGTEXT NULL',
+        'Hyperlink', 'Lookup & Relationship', 'Calculated Field' => 'VARCHAR(255) NULL',
         default => 'VARCHAR(255) NULL',
     };
 }
@@ -83,7 +84,6 @@ function allowed_acaciadb_column_types(): array
         'Currency',
         'AutoNumber',
         'Yes/No',
-        'OLE Object',
         'Hyperlink',
         'Attachment',
         'Lookup & Relationship',
@@ -640,6 +640,12 @@ try {
         $currentPrimaryKey = first_primary_key($db, $resolvedTable);
         $metadata = fetch_table_metadata($db, $resolvedTable);
         $metadata['columns'] ??= [];
+        $projected = array_column(fetch_table_columns($db, $resolvedTable)[0], null, 'name');
+        foreach ($changes as $change) {
+            unset($projected[$change['originalName'] ?? '']);
+            if (empty($change['deleted'])) $projected[$change['name']] = $change;
+        }
+        validate_table_properties($db, $resolvedTable, (array) ($request['tableProperties'] ?? []), array_values($projected));
 
         foreach ($changes as $change) {
             if (!is_array($change)) {
@@ -799,6 +805,7 @@ try {
                 'acaciadbFormat' => (string) ($change['format'] ?? default_acaciadb_format_for_type($acaciadbType)),
                 'decimalPlaces' => max(0, min(6, (int) ($change['decimalPlaces'] ?? 2))),
                 'lookup' => is_array($change['lookup'] ?? null) ? $change['lookup'] : null,
+                'textAlign' => in_array($change['textAlign'] ?? '', ['General', 'Left', 'Center', 'Right'], true) ? $change['textAlign'] : 'General',
                 'inputMask' => (string) ($change['inputMask'] ?? ''),
                 'inputMaskName' => (string) ($change['inputMaskName'] ?? ''),
                 'inputMaskPlaceholder' => (string) ($change['inputMaskPlaceholder'] ?? '_'),
@@ -851,7 +858,7 @@ try {
                 fn ($name) => validate_field_name((string) $name), $request['columnOrder']
             )));
         }
-        $metadata['tableProperties'] = is_array($request['tableProperties'] ?? null) ? $request['tableProperties'] : [];
+        $metadata['tableProperties'] = validate_table_properties($db, $resolvedTable, (array) ($request['tableProperties'] ?? []), fetch_table_columns($db, $resolvedTable)[0]);
         save_table_metadata($db, $resolvedTable, $metadata);
         json_response([
             'ok' => true,

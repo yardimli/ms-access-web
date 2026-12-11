@@ -1929,3 +1929,77 @@ dialog {
     .input-mask-wizard-body { min-height: 300px; overflow: auto; }
 }
 
+/* Table setup follows the existing desktop dialog layout in both themes. */
+#ribbon { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -ms-overflow-style: none; touch-action: pan-y; }
+#ribbon::-webkit-scrollbar { display: none; }
+#ribbon > div { min-width: max-content; }
+#ribbon.ribbon-dragging, #ribbon.ribbon-dragging * { cursor: grabbing !important; user-select: none; }
+.table-home-ribbon .home-group { padding-bottom: 22px; }
+.table-home-ribbon .home-group::after { content: attr(data-label); position: absolute; bottom: 3px; left: 0; right: 0; text-align: center; font-size: 11px; pointer-events: none; }
+.table-home-ribbon button:disabled { color: #a1a1a1; cursor: default; }
+.table-home-ribbon button:disabled i { color: #aaa; }
+.table-home-ribbon .home-select:disabled { background: transparent; border-color: #ccc; }
+.table-home-ribbon .home-icon-button:disabled { opacity: .45; }
+.table-properties-dialog { width: 700px; max-width: 94vw; max-height: 90vh; }
+.table-properties-dialog .acaciadb-dialog-body { max-height: 65vh; overflow: auto; padding: 16px; }
+.table-properties-setup { height: min(650px, 90vh); }
+.table-properties-setup > form { height: 100%; min-height: 0; display: flex; flex-direction: column; }
+.table-properties-setup .acaciadb-dialog-body { flex: 1; min-height: 0; max-height: none; scrollbar-gutter: stable; }
+.table-properties-setup .acaciadb-dialog-title, .table-properties-setup .table-property-tabs, .table-properties-setup .dialog-actions { flex-shrink: 0; }
+.table-properties-setup textarea { resize: vertical; max-height: 180px; }
+.table-event-dialog .table-property-control { grid-template-columns: 1fr; gap: 4px; }
+.table-property-tabs { display: flex; gap: 4px; padding: 8px 12px 0; border-bottom: 1px solid #999; }
+.table-property-tabs button { padding: 6px 12px; border: 1px solid #999; }
+.table-property-tabs [aria-selected="true"] { font-weight: bold; border-bottom-color: transparent; }
+.table-property-control { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 10px; margin: 10px 0; align-items: start; }
+.table-properties-dialog input:not([type=checkbox]), .table-properties-dialog textarea, .table-properties-dialog select { border: 1px solid #8a8a8a; padding: 4px; min-width: 0; }
+.table-property-check { display: flex; align-items: center; gap: 7px; margin: 10px 0; }
+.table-properties-dialog .table-property-check input[type=checkbox] { width: 16px; height: 16px; margin: 0; padding: 0; flex: 0 0 16px; }
+.table-properties-dialog p { margin: 10px 0; }
+.table-expression-tools, .table-link-row, .attachment-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+.attachment-row span { flex: 1; overflow-wrap: anywhere; }
+.table-link-row select { flex: 1; }
+.table-properties-dialog button { padding: 4px 10px; }
+.table-properties-dialog [data-error] { color: #b53535; white-space: pre-wrap; }
+.table-properties-dialog [hidden] { display: none; }
+.table-properties-setup .acaciadb-dialog-body { display: block; padding: 10px 12px; }
+.table-properties-setup .table-property-control { grid-template-columns: 1fr; gap: 4px; margin: 0 0 8px; }
+.table-properties-setup .table-property-control textarea { width: 100%; }
+.table-properties-setup [data-panel="validation"] { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 380px; }
+.table-properties-setup [data-panel="validation"] .table-property-control { margin: 0; }
+.table-properties-setup [data-panel="validation"] .table-property-control:has([name="validationJavascript"]) { flex: 1; min-height: 100px; grid-template-rows: auto minmax(0, 1fr); }
+.table-properties-setup textarea[name="validationJavascript"] { height: 100%; max-height: none; resize: none; font-family: Consolas, monospace; }
+.table-properties-setup textarea[name="validationRule"] { height: 72px; resize: none; }
+.table-properties-setup textarea[name="validationText"] { height: 44px; resize: none; }
+.table-properties-setup [data-panel="validation"] > p { margin: 0; font-size: 12px; line-height: 1.35; color: var(--acacia-muted); }
+.table-properties-setup [data-generate-validation] { align-self: flex-start; border: 1px solid #2d6695; background: #2d6695; color: #fff; padding: 7px 14px; border-radius: 3px; font-weight: 600; }
+.table-properties-setup [data-generate-validation]:hover:not(:disabled) { background: #24547d; }
+.table-properties-setup .table-properties-status { flex: 0 0 24px; height: 24px; min-height: 24px; margin: 0; padding: 2px 12px; line-height: 20px; font-size: 12px; white-space: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.table-properties-setup .table-properties-status::-webkit-scrollbar { display: none; }
+.table-properties-setup [data-panel][hidden] { display: none; }
+.table-properties-dialog.table-event-dialog { width: min(760px, calc(100vw - 32px)); }
+.table-event-dialog .acaciadb-dialog-body { gap: 12px; align-content: start; padding: 16px; }
+.table-event-dialog .table-property-control, .table-event-dialog .table-property-check { margin: 0; }
+.table-event-dialog .table-property-control { gap: 6px; }
+.table-event-dialog textarea[name=prompt] { height: 84px; min-height: 64px; }
+.table-event-dialog textarea[name=javascript] { height: 200px; min-height: 120px; font-family: Consolas, monospace; }
+.table-event-dialog textarea { width: 100%; resize: vertical; }
+.table-event-dialog .table-ai-actions { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.table-event-dialog .table-ai-actions p { margin: 0; color: var(--acacia-muted); font-size: 12px; }
+.table-properties-dialog .table-generate-button { flex-shrink: 0; justify-self: start; border: 1px solid #718ba2; border-radius: 3px; background: #e1edf8; color: #173d5b; padding: 7px 12px; font-weight: 600; cursor: pointer; }
+.table-properties-dialog .table-generate-button:hover:not(:disabled) { background: #cbdff1; }
+.table-properties-dialog .table-generate-button:focus-visible { outline: 2px solid #3079b9; outline-offset: 2px; }
+.table-properties-dialog .table-generate-button:disabled { opacity: .6; cursor: wait; }
+.table-event-dialog [data-result] { margin: 0; font: inherit; font-size: 12px; overflow-wrap: anywhere; }
+.table-event-dialog [data-result]:empty { display: none; }
+@media (max-width: 560px) { .table-event-dialog .table-ai-actions { align-items: flex-start; flex-direction: column; gap: 8px; } }
+.table-properties-ribbon .compact-ribbon-stack > button { width: 185px; max-width: none; }
+.attachment-cell { white-space: nowrap; }
+.subdatasheet-toggle { padding: 0 4px; font-weight: bold; }
+.subdatasheet-row > td { padding: 8px 20px !important; height: auto !important; }
+.subdatasheet-scroll { overflow: auto; }
+.subdatasheet-heading, .subdatasheet-paging { padding: 6px; }
+.subdatasheet-paging button { padding: 3px 10px; border: 1px solid #999; }
+[data-table-hyperlink] { text-decoration: underline; color: #2070b8; }
+html[data-theme="dark"] [data-table-hyperlink] { color: #85bfff; }
+html[data-theme="dark"] .table-properties-dialog [data-error] { color: #ffaaaa; }

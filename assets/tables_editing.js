@@ -37,7 +37,8 @@ function positionActiveCellEditor() {
 }
 
 function normalizeCellValue(value, type, column = {}) {
-    const text = String(value ?? '').trim();
+    value = enforceInputMask(value, column);
+    let text = column.inputMask ? String(value ?? '') : String(value ?? '').trim();
     if (text === '' || text === '(New)') return '';
     if (/^(DECIMAL|NUMERIC|FLOAT|DOUBLE)\b/i.test(column.mysqlType || column.actualMysqlType || '')) {
         const cleaned = text.replace(/[$,]/g, '');
@@ -59,6 +60,14 @@ function normalizeCellValue(value, type, column = {}) {
     }
 
     if (isDateColumn(type)) {
+        if (column.inputMask === '00/00/0000' && /^\d{2}\/\d{2}\/\d{4}$/.test(text)) {
+            const [a, b, year] = text.split('/');
+            const dayFirst = (column.inputMaskName || '').includes('DD/MM');
+            text = `${year}-${dayFirst ? b : a}-${dayFirst ? a : b}`;
+            const parsed = new Date(text + 'T00:00:00Z');
+            if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== text) throw new Error('Enter a valid calendar date.');
+        }
+        if (/^TIME\b/i.test(column.mysqlType || '') && /^\d{2}:\d{2}(?::\d{2})?$/.test(text)) return text;
         const date = new Date(text);
         if (Number.isNaN(date.getTime())) {
             throw new Error('Date/Time fields must contain a valid date.');
@@ -176,7 +185,8 @@ function createSingleLookupInput(lookup, current, editor) {
     return input;
 }
 
-function editorValue(activeEditor) {
+function editorValue(activeEditor, validateMask = false) {
+    if (activeEditor.maskEditor) return activeEditor.maskEditor.value(validateMask);
     if (activeEditor.htmlMode) {
         return sanitizeHtmlText(activeEditor.input.innerHTML);
     }
@@ -210,9 +220,11 @@ function closeActiveCellEditor(commit = true) {
         onCancelRowEdit,
         onClose
     } = activeCellEditor;
-    let nextValue = commit ? editorValue(activeCellEditor) : originalValue;
+    let nextValue;
+    try { nextValue = commit ? editorValue(activeCellEditor, true) : originalValue; }
+    catch (error) { showValidationDialog(error.message); input.focus(); return false; }
 
-    if (commit) {
+    if (commit && (insertRow || String(nextValue ?? '') !== String(originalValue ?? ''))) {
         try {
             nextValue = normalizeCellValue(nextValue, type, columnDef);
             window.ExpressionBuilder.validateFields([columnDef], { ...(activeCellEditor.getFields?.() || row || {}), [column]: nextValue });
@@ -231,7 +243,9 @@ function closeActiveCellEditor(commit = true) {
         }
     } else {
         if (commit) {
-            onRowEdit?.(rowIndex, column, nextValue);
+            if (String(nextValue ?? '') !== String(originalValue ?? '')) {
+                onRowEdit?.(rowIndex, column, nextValue);
+            }
             cell.outerHTML = tableCellMarkup(columnDef || { name: column, type }, nextValue);
         } else {
             onCancelRowEdit?.(rowIndex);
@@ -239,6 +253,7 @@ function closeActiveCellEditor(commit = true) {
     }
 
     cell.classList.remove('editing-cell');
+    activeCellEditor.maskEditor?.destroy();
     editor.remove();
     activeCellEditor = null;
     onClose?.();
@@ -269,6 +284,9 @@ function enableEditableCells(container, rows, options = {}) {
         const column = cell.dataset.column;
         const columnDefs = typeof options.columns === 'function' ? options.columns() : (options.columns || []);
         const columnDef = columnDefs.find(item => item.name === column) || { name: column, type: cell.dataset.type };
+        if (window.acaciadbActiveTableController?.tableName && !navigator.onLine && content.querySelector('[data-table-view]')?.dataset.readOnlyDisconnected === 'true') {
+            await showValidationDialog('This table is read only while disconnected.'); return false;
+        }
         if (columnDef.acaciadbType === 'Calculated Field' || columnDef.calculatedJavascript) {
             return false;
         }
@@ -281,6 +299,21 @@ function enableEditableCells(container, rows, options = {}) {
                     ? (cell.querySelector('input[type="checkbox"]')?.checked ? '1' : '0')
                     : cell.textContent.trim();
 
+        if ((columnDef.acaciadbType || columnDef.type) === 'Attachment') {
+            const result = await showAttachmentsDialog(isInsertRow ? options.getInsertValue?.(column) : rows[rowIndex]?.[column]);
+            if (result === null) return false;
+            try {
+                // Upgrade legacy VARCHAR attachment columns only when saving an attachment edit.
+                if (!/^(?:LONGTEXT|JSON)$/i.test(columnDef.actualMysqlType || columnDef.mysqlType || '')) {
+                    await postSchemaAction({ action: 'setColumnType', table: window.acaciadbActiveTableController.tableName, column, acaciadbType: 'Attachment' });
+                    columnDef.mysqlType = columnDef.actualMysqlType = 'LONGTEXT';
+                }
+                if (isInsertRow) options.onInsertEdit?.(column, result);
+                else { options.onRowEdit?.(rowIndex, column, result); cell.outerHTML = tableCellMarkup(columnDef, result); }
+                options.onClose?.();
+            } catch (error) { await showValidationDialog(error.message); }
+            return true;
+        }
         if (isLargeTextColumn(columnDef)) {
             const label = columnDef.label || columnDef.friendlyName || columnDef.name || column;
             const editValue = isInsertRow || originalValue === '(New)' ? '' : String(originalValue ?? '');
@@ -363,16 +396,24 @@ function enableEditableCells(container, rows, options = {}) {
             input.className = 'cell-edit-input';
             input.checked = isInsertRow ? false : coerceYesNo(originalValue);
         } else {
-            input.type = isDateColumn(type) ? 'date' : 'text';
+            const sqlTemporal = (columnDef.mysqlType || '').toUpperCase();
+            input.type = columnDef.inputMask === 'Password' ? 'password' : isDateColumn(type) && !columnDef.inputMask ? (sqlTemporal === 'DATE' ? 'date' : sqlTemporal === 'TIME' ? 'time' : 'datetime-local') : 'text';
+            if (input.type === 'time' || input.type === 'datetime-local') input.step = '1';
             input.className = 'cell-edit-input';
             const editValue = isInsertRow || originalValue === '(New)' ? '' : originalValue;
-            input.value = isDateColumn(type) ? dateInputValue(editValue) : editValue;
+            input.value = isDateColumn(type) && !columnDef.inputMask ? String(editValue || '').replace(' ', 'T') : editValue;
+            if (columnDef.inputMask && columnDef.inputMask !== 'Password') {
+                input.placeholder = formatInputMaskPreview('', columnDef.inputMask, columnDef.inputMaskPlaceholder || '_');
+                input.title = `Input mask: ${columnDef.inputMask}`;
+            }
         }
         editor.appendChild(input);
+        const maskEditor = attachInputMaskEditor(input, columnDef);
 
         cell.classList.add('editing-cell');
         document.body.appendChild(editor);
         activeCellEditor = {
+            maskEditor,
             editor,
             input,
             cell,

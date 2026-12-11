@@ -1,0 +1,61 @@
+<?php
+require_once __DIR__ . '/../lib/acaciadb_data.php';
+
+function expect_value($actual, $expected, $message): void { if ($actual !== $expected) throw new RuntimeException($message . ': ' . var_export($actual, true)); }
+function rejects(callable $fn, string $message): void { try { $fn(); } catch (Throwable $e) { return; } throw new RuntimeException($message); }
+$mysql = in_array('--mysql', $argv, true);
+if ($mysql) {
+    $db = db_connect(false);
+    $database = 'acacia_table_test_' . bin2hex(random_bytes(6));
+    $db->query('CREATE DATABASE ' . db_identifier($database));
+    $db->select_db($database);
+    register_shutdown_function(static function () use ($db, $database) { $db->query('DROP DATABASE ' . db_identifier($database)); });
+} else $db = new SQLiteConnection(':memory:');
+$db->query('CREATE TABLE Jobs (id INTEGER PRIMARY KEY, start_date DATE, end_date DATE, qty INT, label TEXT, code TEXT, files LONGTEXT)');
+$db->query('CREATE TABLE Details (id INTEGER PRIMARY KEY, job INT, note TEXT, FOREIGN KEY (job) REFERENCES Jobs(id))');
+$db->query("INSERT INTO Jobs VALUES (1,'2026-12-01','2026-12-02',2,'Alpha','ABC-1234',''),(2,'2026-12-03','2026-12-02',0,'Beta','bad',''),(3,NULL,NULL,10,'Alpine','DEF-5678','')");
+[$columns] = fetch_table_columns($db, 'Jobs');
+$evaluate = function ($rule, $row = null) use ($db, $columns) { $sql = (new TableRule($db, $rule, $columns, $row))->sql(); return (int) $db->query('SELECT ' . $sql . ' AS result')->fetch_assoc()['result']; };
+expect_value($evaluate('[qty] > 2 And [qty] <= 10', ['qty' => '10']), 1, 'Numeric comparison must not compare string literals');
+expect_value($evaluate('[qty] > 2', ['qty' => '1']), 0, 'Invalid record passed');
+expect_value($evaluate('[start_date] <= [end_date]', ['start_date' => '2026-12-01', 'end_date' => '2026-12-02']), 1, 'Cross-field dates');
+expect_value($evaluate('[start_date] Is Null Or [start_date] <= [end_date]', []), 1, 'Explicit NULL handling');
+expect_value($evaluate('Nz([qty], 0) Between 0 And 3 And Len("abc") = 3', []), 1, 'Functions and Between');
+expect_value($evaluate('[label] Like "Al*"', ['label' => 'Alpha']), 1, 'Access wildcard');
+expect_value($evaluate('[label] Like "A_"', ['label' => 'Ab']), 0, 'SQL wildcard must remain literal');
+expect_value($evaluate('[qty] In (1, 2, 3)', ['qty' => 2]), 1, 'IN values');
+foreach (['1; DROP TABLE Jobs', '1 UNION SELECT 1', 'SLEEP(1)', '[missing] = 1', '1 /* comment */', '[qty] >', '[qty] = (SELECT 1)'] as $rule) rejects(fn () => (new TableRule($db, $rule, $columns))->sql(), 'Unsafe expression accepted: ' . $rule);
+$properties = ['validationRule' => '[start_date] Is Null Or [start_date] <= [end_date]', 'validationText' => 'End must follow start.', 'filter' => '[qty] >= 2', 'filterOnLoad' => 'Yes', 'orderBy' => '[qty] DESC, [id] ASC', 'orderByOnLoad' => 'Yes', 'subdatasheetName' => 'Details', 'linkMasterFields' => 'id', 'linkChildFields' => 'job', 'subdatasheetHeight' => '2in'];
+$properties['validationJavascript'] = 'function(fields) { return fields.start_date == null || fields.start_date <= fields.end_date; }';
+validate_table_properties($db, 'Jobs', $properties, $columns);
+save_table_metadata($db, 'Jobs', ['tableProperties' => $properties, 'columns' => ['code' => ['inputMask' => '>LLL-0000', 'textAlign' => 'Right'], 'files' => ['acaciadbType' => 'Attachment']]]);
+$payload = fetch_table_payload($db, 'Jobs', true, 0, 1);
+expect_value($payload['pagination']['total'], 2, 'Filter count');
+expect_value((int) $payload['data'][0]['id'], 3, 'Default order before paging');
+expect_value((int) fetch_table_payload($db, 'Jobs', true, 1, 1)['data'][0]['id'], 1, 'Filtered second page');
+expect_value(array_column($payload['structure']['columns'], null, 'name')['code']['textAlign'], 'Right', 'Alignment persistence');
+expect_value(strtolower(table_subdatasheet_config($db, 'Jobs', ['subdatasheetName' => '[Auto]'])['table']), 'details', 'Automatic relationship');
+rejects(fn () => enforce_table_rule($db, 'Jobs', $columns, ['start_date' => '2026-12-03', 'end_date' => '2026-12-02']), 'Table rule was not enforced');
+rejects(fn () => table_order_sql('[id] DESC; DROP TABLE Jobs', $columns), 'Unsafe order accepted');
+rejects(fn () => validate_table_properties($db, 'Jobs', array_merge($properties, ['linkChildFields' => 'missing']), $columns), 'Invalid relation accepted');
+$mask = ['name' => 'code', 'inputMask' => '>LLL-0000'];
+expect_value(enforce_input_mask('abc1234', $mask), 'ABC-1234', 'Raw mask input');
+expect_value(enforce_input_mask('ABC-1234', $mask), 'ABC-1234', 'Formatted mask input');
+expect_value(enforce_input_mask('ABC-1234', $mask + ['inputMaskStoreSymbols' => false]), 'ABC1234', 'Mask storage mode');
+rejects(fn () => enforce_input_mask('AB-1234', $mask), 'Missing required token accepted');
+rejects(fn () => enforce_input_mask('ABC-1234garbage', $mask), 'Trailing mask junk accepted');
+expect_value(enforce_input_mask('12345', ['name' => 'zip', 'inputMask' => '00000-9999']), '12345-', 'Optional mask digits');
+expect_value(enforce_input_mask('+1 (206) 555-1212', ['name' => 'phone', 'inputMask' => '+\\1 (000) 000-0000']), '+1 (206) 555-1212', 'Escaped literal digit');
+$bundle = json_encode([['name' => 'example.txt', 'size' => 999, 'data' => base64_encode("hello\0world")]]);
+expect_value(enforce_input_mask('2026-12-10 13:14:15', ['type' => 'Date/Time', 'inputMask' => '00/00/0000']), '2026-12-10 13:14:15', 'Masked date must preserve the stored time');
+rejects(fn () => enforce_input_mask('2026-02-31', ['type' => 'Date/Time', 'inputMask' => '0000-00-00']), 'Invalid calendar date accepted');
+$files = json_decode(normalize_attachments($bundle), true);
+expect_value($files[0]['size'], 11, 'Attachment size must come from contents');
+expect_value(base64_decode($files[0]['data']), "hello\0world", 'Binary roundtrip');
+rejects(fn () => normalize_attachments('[{"name":"../bad","data":"YQ=="}]'), 'Unsafe filename accepted');
+rejects(fn () => normalize_attachments('[{"name":"bad","data":"!!!"}]'), 'Invalid base64 accepted');
+echo "PASS: table expressions, injection rejection, filters/paging/order, metadata, relations, masks, and attachment validation.\n";
+enforce_javascript_table_rule(['validationJavascript' => 'function(fields) { return true; }'], []);
+foreach (['false', '1', '"true"', 'null', 'undefined', 'Promise.resolve(true)'] as $result) rejects(fn () => enforce_javascript_table_rule(['validationJavascript' => 'function(fields) { return ' . $result . '; }'], []), 'Non-true boolean result accepted: ' . $result);
+rejects(fn () => enforce_javascript_table_rule(['validationRule' => '[qty] > 0'], ['qty' => 1]), 'Legacy rule silently bypassed');
+echo "PASS: JavaScript record validation accepts only boolean true; legacy rules require conversion.\n";

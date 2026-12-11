@@ -93,6 +93,7 @@ async function postRecordAction(payload) {
     }
 
     window.acaciadbActiveTableController?.syncPagination?.(data.payload?.pagination);
+    if (data.eventMessages?.length) await showMessageDialog({ title: 'Table Events', message: data.eventMessages.join('\n') });
 
     return data;
 }

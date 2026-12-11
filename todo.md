@@ -1,6 +1,115 @@
 # AcaciaDB product roadmap
 
-Last reviewed: 2026-08-28
+Last reviewed: 2026-12-11 (AI-first dialogs and stable table properties layout)
+
+## Input masks on existing records — 2026-12-11
+
+- [x] Bundled IMask 7.6.1 locally for datasheet/shared grid editors and the wizard's Try It input. Access tokens map to visible placeholder slots, automatic literals, case conversion and guided typing/paste/selection replacement. Existing unchanged values remain intact; application validation still decides required/optional completion and symbol storage.
+- [x] Browser regressions cover partial/complete phone entry, clearing, invalid characters, selection replacement, pasted formatted values, optional slots/custom placeholders, uppercase masks, dates, legacy values, raw storage and wizard pattern changes.
+
+- [x] Database chat supports setting/clearing field input-mask metadata, preserves other field properties and existing data, and explains edit-time enforcement instead of proposing SQL CHECK constraints. Schema context includes masks without record values.
+- [x] Client and server enforce masks on new records or changed masked values, including event changes. Unchanged legacy values survive unrelated edits and opening/closing their editor. Test Validation Rules scans validation rules without retroactively enforcing masks.
+- [x] SQLite/MySQL regression checks cover legacy preservation and changed-value rejection; browser checks cover design mask setup, unchanged editing, unrelated saves and validation scans. Chat checks cover metadata preservation and rollback.
+
+## Design field formats — 2026-12-11
+
+- [x] Format dropdowns use the existing type-specific choices for Number/Large Number/Currency, Date/Time and Yes/No, with sample output labels. Existing saved custom formats remain visible until replaced.
+- [x] SQL Type is read-only in the Design property editor; Data Type in the field list updates it. Incompatible formats reset to the new type's default on type changes.
+- [x] Numeric/Currency Decimal Places offers Auto and 0–15. Browser checks cover option families, examples, SQL read-only state, type changes and format persistence after reopening.
+
+## Event database reads — 2026-12-11
+
+- [x] All five events support synchronous `api.query(spec)` and `api.exists(spec)` through an isolated runtime bridge to the active database connection. Supports selected fields, ANDed filters, null/comparison/IN operators and up to three inner joins.
+- [x] Before Delete can reject a customer/company with invoices reached through its orders. Live reads share the triggering transaction; after-event reads see the root write, while queued related writes execute after script return.
+- [x] Queries validate user-table/field names and operators, escape values, reject internal/cross-database/raw SQL access, limit results to 100 rows/256 KB and reads to 20 per invocation/50 per chain. Result overflow throws rather than silently truncating. MySQL/MariaDB reads request a two-second statement limit; process/event-chain limits remain in place.
+- [x] LLM instructions include the read API, joined invoice-check example and declared foreign-key relationships. Only schema/relationship metadata is sent to the model; queried rows stay in the runtime. Guide and shared Help updated.
+- [x] SQLite/MySQL tests cover invoice joins, cancellation, dependent reads, transaction visibility/rollback, injection rejection and read/row limits. Browser tests cover API-backed read cancellation and read-only sample preview. Existing event, validation and Help checks pass.
+- **Boundary:** Reads are for table-event scripts; validation/default/calculated functions retain their boolean/value contracts. No raw SQL, aliases/self-joins, aggregates, OR, sorting or pagination. Normal database isolation applies; native constraints still govern concurrent/external writes.
+
+## Expression migration help — 2026-12-11
+
+- [x] Shared Help dialog for field validation/defaults/calculated fields, Table Properties validation and all five table events. Help is read-only and preserves unsaved authoring drafts.
+- [x] `docs/expression-migration.md` explains prompt writing, field mapping, strict boolean validation versus event commands, common conversion examples, operators/constants and compatibility details. Catalog includes all 111 names/signatures from the old builder, grouped by category including $ variants.
+- [x] Dialog renders the same Markdown document with escaped text, section navigation, scrolling and Download guide; no AI request is needed to open help.
+- [x] Browser tests verify catalog completeness, every help entry point, section navigation and draft preservation. Event and table-property regression workflows pass; dark screenshot reviewed.
+
+## Event dialog layout — 2026-12-11
+
+- [x] Table Properties labels now sit above full-width controls. Validation uses tight spacing and a growing JavaScript editor to fill available height, a filled Generate button, and one fixed status/error line above the footer. Existing tab dimensions remain stable; browser workflow and screenshots verified.
+
+- [x] Compact event dialog with consistent spacing, balanced prompt/code editor heights, and a grouped help/action row. Empty status messages no longer reserve space.
+- [x] Generate JavaScript has a visible filled button, border, hover and focus states in both themes; the same styling is applied to table validation generation.
+- [x] Table-property checkboxes have an explicit 16px size and centered text alignment.
+- [x] Light/dark screenshots reviewed; event workflow regression checks verify button visibility and checkbox alignment alongside save/reopen and draft generation.
+
+## Dark-mode contrast review — 2026-12-11
+
+- [x] Validation and Memo Settings dropdown headings, descriptions and icons use dark-theme colors instead of fixed light-mode grays. Keyboard focus has a visible outline and matching dark hover surface.
+- [x] Scanned stylesheet text-color rules and corrected the same inheritance issue in field-property headings/help, property-sheet descriptions, pagination labels, Add Column items, database details, import descriptions, scan status and schema errors.
+- [x] Browser contrast checks cover the actual validation/memo menus, hover/focus states, representative secondary-text component fixtures and light-mode regression. Checked text reaches at least 4.5:1; normal dark validation text is at least 7.61:1. This is targeted contrast coverage, not a complete accessibility audit of every screen.
+
+## JavaScript validation — 2026-12-11
+
+- [x] Table Properties Validation is AI-first: plain-language instructions, Generate JavaScript, editable resulting code and invalid-record message. Field/operator pickers and Access validation syntax guidance are removed.
+- [x] Table validation uses `function(fields) { return true/false; }` in the isolated server runtime. Only boolean true accepts a record; false rejects with the configured message, and non-boolean results/errors reject with an explanation.
+- [x] Field JavaScript validation runs server-side on all record writes, including tables with no events. Test Validation Rules runs both field and table JavaScript on the server in bounded batches.
+- [x] Changing validation instructions clears the previous generated code. Design Property Sheet opens the AI-first validation setup rather than editing a separate legacy rule.
+- [x] Existing Access-style table validation text is retained as AI instructions. Until JavaScript is generated (or the rule explicitly cleared), saving records is blocked with a conversion message; old constraints are not silently discarded. Display filters retain their separate expression syntax.
+- [x] SQLite/MySQL boolean-result tests, event regression tests and browser generation/save/reopen/enforcement/full-table-scan coverage pass. Browser generation uses a mocked provider response.
+
+## Ribbon consolidation and scrolling — 2026-12-11
+
+- [x] Fields starts with the same single-click View switch as Home, opening Design without a dropdown; Design Home switches back to Datasheet.
+
+- [x] Move Table Properties, Before Events, and After Events groups to the end of the Datasheet Fields ribbon; remove the Table tab. Legacy Table ribbon requests resolve to Fields.
+- [x] All ribbons scroll horizontally when overflowing, without a visible scrollbar. Drag left/right from empty space to scroll; buttons, inputs, dropdowns and labels are excluded from drag initiation. Drag release/cancellation clears capture and prevents accidental clicks.
+- [x] Browser checks at narrow widths verify overflow, hidden scrollbars, dragging in both directions and opening a moved event command. Existing view-switch and event-editor tests pass.
+
+## Table Home ribbon — 2026-12-11
+
+- [x] Home starts with a single-click View button that switches directly between Design and Datasheet, without a dropdown arrow or menu, and includes Text Formatting after Find. The separate Text Formatting tab is hidden while a table is open.
+- [x] Removed the table Design tab. Design uses the same Home groups with record, clipboard, sorting/filtering, finding and formatting controls disabled; Property Sheet and Indexes are visible and wired on Home only in Design.
+- [x] Fields and Table tabs (including table events) are exclusive to Datasheet view. Field editing and primary-key commands remain available through the design grid/context menu.
+- [x] Browser tests cover the view-switch roundtrip, tab visibility, disabled controls, and relocated Property Sheet/Indexes. Existing event and table-property workflows pass after adapting to the new ribbon locations.
+- **Scope:** This relocates existing Home/Text Formatting controls; it does not implement previously placeholder formatting, filtering, or finding commands.
+
+## Table dialog refinement — 2026-12-11
+
+- [x] All five event dialogs show plain-language instructions first and resulting JavaScript underneath. Removed expandable command/schema reference and sample JSON panels; the LLM receives schema automatically.
+- [x] Field Expression Builder opens in natural-language mode with the JavaScript editor visible; field/function browsers and technical option toggles are hidden.
+- [x] Table Properties retains a fixed, viewport-bounded size across General, Validation, Display, and Subdatasheet tabs; longer content scrolls inside the body.
+- [x] Retain record validation as the final record constraint after Before Change and recalculation, before the write. Event actions should not repeat the same validation rule.
+- [x] Browser regression checks verify AI-first controls, unsaved generated drafts, and identical table-property dimensions across tabs.
+
+## Table event delivery — 2026-12-10
+
+- [x] Restore Before Change, Before Delete, After Insert, After Update, and After Delete on table Design and Datasheet ribbons.
+- [x] Event setup dialog: AI instructions, resulting editable JavaScript, enable/disable, saved prompt, and Save/Cancel. Sample testing remains available through the API; technical panels were removed in the refinement above.
+- [x] Optional AI generation through the existing Expression Builder provider; send schema and instructions, keep generated code as an unsaved draft.
+- [x] Server execution in isolated QuickJS/WASM with time, memory, command and recursion limits. Requires Node.js, npm dependencies and PHP proc_open; optional TABLE_EVENT_NODE_BINARY sets the Node path.
+- [x] Before Change can set fields or cancel; Before Delete can cancel. After events can insert/update/delete related records. Commands fire target events and share the root transaction, including rollback on failure. MySQL event tables must use InnoDB and a single-column primary key.
+- [x] Event-driven writes enforce table rules, masks, required values and field JavaScript validation, and evaluate defaults/calculated fields in the isolated runtime.
+- [x] SQLite/MySQL integration coverage and browser editor tests, including generated-draft isolation. AI browser testing uses a mocked provider response, not a live model call.
+- **Boundary:** Events run through the record API, not direct SQL/import writers. Tests preview commands without applying database writes. Scripts cannot call SQL, network, filesystem or browser APIs. Named macros remain removed.
+
+## Table design delivery — 2026-12-10
+
+- [x] Table Properties setup dialog in Design and Datasheet views, with General, Validation, Display, and Subdatasheet pages. Design edits remain staged until Save; Cancel leaves settings unchanged.
+- [x] Record validation rules and custom messages enforced by the record insert/update API. The bounded Access-style expression parser supports cross-field comparisons, arithmetic, boolean logic, NULL checks, Between/In/Like, ISO dates, and the functions listed in the dialog. It does not execute arbitrary SQL or JavaScript.
+- [x] Test Validation Rules scans all records in batches, ignoring the display filter, checks table rules, field JavaScript validation, and masks, and reports invalid records with cancellation and bounded result details.
+- [x] Saved table Filter/Filter On Load and multi-field Order By/Order By On Load affect server-side reads and filtered pagination counts. An explicit datasheet sort overrides the default order.
+- [x] Table description tooltip, RTL/LTR orientation, and Read Only When Disconnected behavior. Default View is restricted to the implemented Datasheet view; obsolete PivotTable/PivotChart choices are removed.
+- [x] Explicit master/child link setup and unambiguous [Auto] foreign-key discovery; expandable read-only subdatasheets support paging, saved height, and initial expansion. Child records are fetched on expansion; initially expanded rows load when visible.
+- [x] Field Text Align persists through design saves and affects cell rendering.
+- [x] Input masks enforce required/optional tokens, case, literal characters, and symbol-storage settings in both client editing and the record API. Password masks conceal the grid/editor display. Date presets preserve canonical stored timestamps on later edits.
+- [x] Attachments dialog adds multiple files, removes files, downloads originals, and saves portable JSON/base64 bundles in LONGTEXT. Legacy VARCHAR attachment storage upgrades when an attachment edit is accepted. Limits: 20 files, 5 MB each, 10 MB per field; PHP request and database packet limits also apply.
+- [x] Hyperlinks open with Ctrl+click; plain clicks select the cell. Only HTTP, HTTPS, and mailto targets are enabled.
+- [x] Remove Named Macro, Relationships/Foreign Keys ribbon commands, Object Dependencies commands, and OLE from selectable field types. The five table events are restored above. Existing database constraints/data are retained; there is no OLE editor.
+- **Scope decisions:** AutoNumber stays increment-only. Date/Time Extended and random/GUID AutoNumber are not requested. Table macros, the visual relationship designer, and dependency inspection are deferred, not completed.
+- **Remaining limits:** Full Access expression compatibility, editable/query-backed subdatasheets, attachment previews/streaming, and general Home ribbon filtering/search remain separate work. Validation applies through AcaciaDB record APIs, not to external SQL writers. Existing JavaScript field rules still use the client evaluator; table rules and input masks have server checks.
+- **Verified:** PHP/JavaScript syntax; SQLite and MariaDB rule/filter/order/mask/attachment tests; isolated headless Chrome workflow for design save/reopen, mask wizard, record rejection, RTL/alignment, Ctrl+click links, subdatasheets, attachment persistence, and full-table validation scans.
+
+This delivery section supersedes older prototype descriptions below for these table features; unrelated roadmap items retain their existing status.
 
 ## Product goal
 

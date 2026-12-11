@@ -8,7 +8,6 @@ const tableDataTypes = [
     'Currency',
     'AutoNumber',
     'Yes/No',
-    'OLE Object',
     'Hyperlink',
     'Attachment',
     'Lookup & Relationship',
@@ -24,7 +23,7 @@ const mysqlNativeTypes = ['CHAR(1)', 'VARCHAR(255)', 'BINARY(1)', 'VARBINARY(255
 
 function accessTypeForSql(type) {
     const base = String(type).toUpperCase().split(/[\s(]/)[0];
-    if (/BLOB|BINARY|GEOMETRY|POINT|LINESTRING|POLYGON|VECTOR/.test(base)) return 'OLE Object';
+    if (/BLOB|BINARY|GEOMETRY|POINT|LINESTRING|POLYGON|VECTOR/.test(base)) return 'Long Text';
     if (/TEXT|JSON/.test(base)) return 'Long Text';
     if (['DATE', 'TIME', 'DATETIME', 'TIMESTAMP'].includes(base)) return 'Date/Time';
     if (base === 'BOOLEAN') return 'Yes/No';
@@ -60,7 +59,7 @@ function mysqlFieldTypeLabel(type) {
         'Rich Text': 'TEXT (Rich Text)', Number: 'INT', 'Large Number': 'BIGINT',
         'Date/Time': 'DATETIME', 'Date & Time': 'DATETIME', Currency: 'DECIMAL(12,2)',
         AutoNumber: 'INT AUTO_INCREMENT', 'Yes/No': 'TINYINT(1)',
-        Hyperlink: 'VARCHAR(255) (Hyperlink)', Attachment: 'VARCHAR(255) (Attachment)',
+        Hyperlink: 'VARCHAR(255) (Hyperlink)', Attachment: 'LONGTEXT (Attachment)',
         'OLE Object': 'VARCHAR(255) (OLE Object)',
         'Lookup & Relationship': 'VARCHAR / INT (Lookup)', Calculated: 'Calculated Field'
     })[type] || type;
@@ -138,6 +137,9 @@ function ribbonCheckboxButton(command, label, options = {}) {
 function renderFieldsRibbon() {
     ribbon.innerHTML = `
         <div class="fields-ribbon">
+            <div class="fields-group fields-view-group" data-label="Views">
+                ${homeBig('design', 'View', { view: '@design' })}
+            </div>
             <div class="fields-group fields-add-delete" data-label="Add & Delete">
                 ${ribbonBigButton('text-field', 'Short Text')}
                 ${ribbonBigButton('number', 'Number')}
@@ -187,6 +189,7 @@ function renderFieldsRibbon() {
                 </div>
                 ${ribbonBigButton('validation', 'Validation', { caret: true })}
             </div>
+            ${ribbons.table.map(([label, commands]) => `<div class="fields-group table-properties-ribbon" data-label="${escapeHtml(label === 'Properties' ? 'Table Properties' : label)}"><div class="fields-stack">${commands.map(([icon, text]) => designMini(icon, text)).join('')}</div></div>`).join('')}
         </div>
     `;
     updateFieldsRibbonState();
@@ -360,28 +363,23 @@ function renderTableDesignRibbon() {
         <div class="table-design-ribbon">
             <div class="design-ribbon-group design-tools-group" data-label="Tools">
                 ${designCommand('primary-key', 'Primary Key')}
-                ${designCommand('builder', 'Builder', { disabled: true })}
-                ${designCommand('test-validation', 'Test Validation Rules', { disabled: true })}
+                ${designCommand('builder', 'Table Validation')}
+                ${designCommand('test-validation', 'Test Validation Rules')}
                 <div class="design-stack">
                     ${designMini('insert-row', 'Insert Rows')}
                     ${designMini('delete', 'Delete Rows')}
                     ${designMini('lookup', 'Modify Lookups', { disabled: true })}
                 </div>
             </div>
+            <div class="design-ribbon-group" data-label="Table Events">
+                <div class="design-stack">${designMini('before-change', 'Before Change')}${designMini('before-delete', 'Before Delete')}</div>
+                <div class="design-stack">${designMini('after-insert', 'After Insert')}${designMini('after-update', 'After Update')}${designMini('after-delete', 'After Delete')}</div>
+            </div>
             <div class="design-ribbon-group" data-label="Show/Hide">
                 ${designCommand('properties', 'Property Sheet')}
                 <div class="design-stack">
                     ${designMini('index', 'Indexes')}
-                    ${designMini('relationships', 'Foreign Keys')}
                 </div>
-            </div>
-            <div class="design-ribbon-group" data-label="Field, Record & Table Events">
-                ${designCommand('macro', 'Create Data Macros', { disabled: true, caret: true })}
-                ${designCommand('rename', 'Rename/Delete Macro')}
-            </div>
-            <div class="design-ribbon-group" data-label="Relationships">
-                ${designCommand('relationships', 'Relationships')}
-                ${designCommand('deps', 'Object Dependencies')}
             </div>
         </div>
     `;

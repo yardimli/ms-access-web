@@ -51,7 +51,7 @@ const ribbons = {
         ]]
     ],
     database: [
-        ['Tools', [['relationships', 'Relationships'], ['deps', 'Object Dependencies'], ['analyze', 'Analyze Table']]],
+        ['Tools', [['analyze', 'Analyze Table']]],
         ['Macro', [['code', 'Visual Basic'], ['run', 'Run Macro'], ['secure', 'Macro Security']]]
     ],
     fields: [
@@ -61,18 +61,14 @@ const ribbons = {
         ['Field Validation', [['required', 'Required'], ['unique', 'Unique'], ['indexed', 'Indexed'], ['validation', 'Validation']]]
     ],
     table: [
-        ['Properties', [['properties', 'Table Properties']]],
+        ['Properties', [['properties', 'Table Properties'], ['builder', 'Table Validation'], ['test-validation', 'Test Validation Rules']]],
         ['Before Events', [['before-change', 'Before Change'], ['before-delete', 'Before Delete']]],
-        ['After Events', [['after-insert', 'After Insert'], ['after-update', 'After Update'], ['after-delete', 'After Delete']]],
-        ['Named Macros', [['macro', 'Named Macro']]],
-        ['Relationships', [['relationships', 'Relationships'], ['deps', 'Object Dependencies']]]
+        ['After Events', [['after-insert', 'After Insert'], ['after-update', 'After Update'], ['after-delete', 'After Delete']]]
     ],
     'table-design': [
         ['Tools', [['primary-key', 'Primary Key'], ['builder', 'Builder'], ['test-validation', 'Test Validation Rules']]],
         ['Rows', [['insert-row', 'Insert Rows'], ['delete', 'Delete Rows'], ['lookup', 'Modify Lookups']]],
         ['Show/Hide', [['properties', 'Property Sheet'], ['index', 'Indexes']]],
-        ['Field, Record & Table Events', [['macro', 'Create Data Macros'], ['rename', 'Rename/Delete Macro']]],
-        ['Relationships', [['relationships', 'Relationships'], ['deps', 'Object Dependencies']]]
     ],
     file: [
         ['Backstage', [['save', 'Save'], ['save-as', 'Save As'], ['print', 'Print'], ['options', 'Options']]]

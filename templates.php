@@ -19,7 +19,7 @@
                         <button type="button" data-page-nav="next" title="Next page"><i class="fas fa-chevron-right"></i></button>
                         <span class="record-total" data-page-total>Total rows: 0</span>
                     </span>
-                    <span class="border-l border-[#c6c6c6] pl-2 text-neutral-500">No Filter</span>
+                    <span class="border-l border-[#c6c6c6] pl-2 text-neutral-500" data-table-filter-status>No Filter</span>
                     <input class="record-search-input" value="Search">
                 </div>
             </div>

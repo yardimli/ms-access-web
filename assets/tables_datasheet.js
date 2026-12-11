@@ -52,6 +52,15 @@ async function initTableViews(db) {
         });
 
         function renderTable() {
+            const properties = tableDef.structure.tableProperties || {};
+            host.dir = properties.orientation === 'Right-to-Left' ? 'rtl' : 'ltr';
+            view.title = properties.description || '';
+            const filterStatus = view.querySelector('[data-table-filter-status]');
+            if (filterStatus) {
+                const filtered = properties.filterOnLoad === 'Yes' && Boolean(properties.filter?.trim());
+                filterStatus.textContent = filtered ? 'Filtered' : 'No Filter';
+                filterStatus.title = filtered ? properties.filter : '';
+            }
             displayColumns = orderedTableColumns(tableDef, prefs);
             if (!displayColumns.some(column => column.name === cursorColumnName)) {
                 cursorColumnName = displayColumns[0]?.name || '';
@@ -68,6 +77,13 @@ async function initTableViews(db) {
                 sortState
             });
             host.tabIndex = 0;
+            installSubdatasheets(host, tableName, tableDef, rows);
+        }
+
+        function allowConnectedEdit() {
+            if ((tableDef.structure.tableProperties || {}).readOnlyWhenDisconnected !== 'Yes' || navigator.onLine) return true;
+            status.textContent = 'This table is read only while disconnected.';
+            return false;
         }
 
         function savePrefs(nextPrefs = prefs) {
@@ -185,6 +201,7 @@ async function initTableViews(db) {
         }
 
         async function deleteRow(rowIndex) {
+            if (!allowConnectedEdit()) return;
             const row = rows[rowIndex];
             const primaryKey = primaryKeyName();
             if (!row || !primaryKey) {
@@ -249,6 +266,7 @@ async function initTableViews(db) {
         }
 
         function pasteRow(rowTarget) {
+            if (!allowConnectedEdit()) return;
             const data = copiedRowData();
             if (!data) {
                 status.textContent = 'No copied row available';
@@ -316,6 +334,7 @@ async function initTableViews(db) {
         }
 
         async function commitDirtyRow(rowIndex) {
+            if (isRowDirty(rowIndex) && !allowConnectedEdit()) return false;
             if (!isRowDirty(rowIndex)) {
                 return true;
             }
@@ -335,7 +354,7 @@ async function initTableViews(db) {
                 recalculateRow(row);
                 const cleanRow = {};
                 tableDef.structure.columns.forEach(column => {
-                    cleanRow[column.name] = normalizeCellValue(row[column.name] ?? '', column.type, column);
+                    cleanRow[column.name] = column.inputMask && row[column.name] === dirty.original[column.name] ? row[column.name] : normalizeCellValue(row[column.name] ?? '', column.type, column);
                 });
 
                 status.textContent = 'Saving record...';
@@ -725,7 +744,7 @@ async function initTableViews(db) {
 
                 const cleanRow = {};
                 tableDef.structure.columns.forEach(column => {
-                    cleanRow[column.name] = normalizeCellValue(row[column.name] ?? '', column.type, column);
+                    cleanRow[column.name] = column.inputMask && row[column.name] === rows[index][column.name] ? row[column.name] : normalizeCellValue(row[column.name] ?? '', column.type, column);
                 });
 
                 status.textContent = `Updating ${columnName}: ${index + 1} of ${rowSnapshots.length}`;
@@ -1350,6 +1369,18 @@ async function initTableViews(db) {
         updateCellCursor();
         window.acaciadbActiveTableController = {
             tableName,
+            openTableEvent: async event => { if (await commitBeforeLeavingSelection(-1)) await showTableEventDialog({ table: tableName, event }); },
+            setupTableProperties: async (tab = 'general') => {
+                if (!await commitBeforeLeavingSelection(-1)) return;
+                const result = await showTablePropertiesDialog({ table: tableName, columns: tableDef.structure.columns, properties: tableDef.structure.tableProperties, tab });
+                if (!result) return;
+                await tablePropertiesRequest({ action: 'save', table: tableName, properties: result });
+                databasePromise = null;
+                await loadTablePage(0, pagination.limit);
+            },
+            testValidationRules: async () => {
+                if (await commitBeforeLeavingSelection(-1)) await testTableValidation(tableName, tableDef.structure.tableProperties);
+            },
             openColumnDialog: () => openColumnDialog(activeColumnName),
             addColumnFromType,
             deleteActiveColumn,
@@ -1429,6 +1460,7 @@ async function initTableViews(db) {
         host.focus({ preventScroll: true });
 
         async function validateAndCommitInsertDraft() {
+            if (Object.keys(insertDraft).length && !allowConnectedEdit()) return false;
             if (!Object.keys(insertDraft).length || insertValidationActive) {
                 return true;
             }

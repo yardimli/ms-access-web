@@ -1,6 +1,6 @@
 const designFieldTypes = [
     'Short Text', 'Long Text', 'HTML Text', 'Number', 'Large Number',
-    'Date/Time', 'Currency', 'AutoNumber', 'Yes/No', 'Hyperlink', 'Attachment', 'OLE Object', 'Calculated Field'
+    'Date/Time', 'Currency', 'AutoNumber', 'Yes/No', 'Hyperlink', 'Attachment', 'Calculated Field'
 ];
 
 function designLookupDisabledReason(column) {
@@ -36,7 +36,7 @@ const designPropertyHelp = {
     sqlDefaultMode: 'None removes the SQL default. As defined stores a literal value. NULL requires an optional field. CURRENT_TIMESTAMP uses the database clock for TIMESTAMP or DATETIME fields.',
     collation: 'Controls text comparison and sorting. Choices are loaded from this database connection.',
     sqlAttribute: 'MySQL numeric and automatic timestamp attributes. Available choices depend on the field type.',
-    mysqlType: "SQL storage type, such as VARCHAR(512), DECIMAL(4,4), BLOB or ENUM('small','large'). Precision is total digits; scale is digits after the decimal point. Availability depends on the database engine and version.",
+    mysqlType: 'Read-only SQL storage type. Change Data Type in the field list above; use Field Size for supported text lengths.',
     calculatedJavascript: 'The JavaScript function that calculates this field from the record. Edit it directly or use the Expression Builder.',
     fieldSize: 'The maximum size of data that can be stored in this field. For Short Text fields, enter the maximum number of characters.',
     newValues: 'Determines how values are generated for an AutoNumber field. Increment creates sequential values for new records.',
@@ -146,7 +146,7 @@ function initDesignViews(db) {
         const tableProperties = {
             readOnlyWhenDisconnected: 'No', subdatasheetExpanded: 'No', subdatasheetHeight: '0"',
             orientation: 'Left-to-Right', description: '', defaultView: 'Datasheet', validationRule: '',
-            validationText: '', filter: '', orderBy: '', subdatasheetName: '[Auto]', linkChildFields: '',
+            validationText: '', filter: '', orderBy: '', subdatasheetName: '[None]', linkChildFields: '',
             linkMasterFields: '', filterOnLoad: 'No', orderByOnLoad: 'Yes',
             ...(cloneDesignValue(tableDef?.structure?.tableProperties) || {})
         };
@@ -190,13 +190,13 @@ function initDesignViews(db) {
                 ];
             }
             const rows = [
-                ['SQL Type', 'mysqlType', columnSqlType(column), 'text', Boolean(column.lookup)],
+                ['SQL Type', 'mysqlType', columnSqlType(column), 'readonly'],
                 ['Collation', 'collation', column.collation || '', 'collation'],
                 ['Attributes', 'sqlAttribute', column.sqlAttribute || '', 'sqlAttribute'],
                 ['Field Size', 'fieldSize', fieldSizeFor(column), 'text', !/^(?:VAR)?(?:CHAR|BINARY)\(/i.test(columnSqlType(column))]
             ];
-            if (['Number', 'Currency', 'Date/Time'].includes(column.type)) rows.push(['Format', 'acaciadbFormat', column.acaciadbFormat || '', 'text']);
-            if (column.type === 'Number') rows.push(['Decimal Places', 'decimalPlaces', column.decimalPlaces ?? 'Auto', 'text']);
+            if (fieldFormatOptions[column.type]) rows.push(['Format', 'acaciadbFormat', column.acaciadbFormat || defaultFieldFormats[column.type], 'format', false, fieldFormatOptions[column.type]]);
+            if (['Number', 'Large Number', 'Currency'].includes(column.type)) rows.push(['Decimal Places', 'decimalPlaces', column.decimalPlaces ?? 'Auto', 'select', false, ['Auto', ...Array.from({ length: 16 }, (_, i) => String(i))]]);
             rows.push(
                 ['Input Mask', 'inputMask', column.inputMask || '', 'inputMaskBuilder'],
                 ['Caption', 'friendlyName', column.friendlyName || '', 'text'],
@@ -252,6 +252,12 @@ function initDesignViews(db) {
         }
 
         function propertyControl(key, value, kind, disabled, options = []) {
+            if (kind === 'readonly') return `<input data-field-property="${escapeHtml(key)}" value="${escapeHtml(value)}" readonly aria-readonly="true" title="Change the Data Type in the field list above.">`;
+            if (kind === 'format') {
+                const samples = { 'General Number': '3456.789', Currency: '$3,456.79', Euro: '€3,456.79', Fixed: '3456.79', Standard: '3,456.79', Percent: '123.00%', Scientific: '3.46E+03', 'General Date': '11/12/2015 5:34:23 PM', 'Long Date': 'Thursday, November 12, 2015', 'Medium Date': '12-Nov-15', 'Short Date': '11/12/2015', 'Long Time': '5:34:23 PM', 'Medium Time': '5:34 PM', 'Short Time': '17:34', 'True/False': 'True / False', 'Yes/No': 'Yes / No', 'On/Off': 'On / Off' };
+                const choices = [...new Set([...(value && !options.includes(value) ? [value] : []), ...options])];
+                return `<select data-field-property="${escapeHtml(key)}" aria-label="Format">${choices.map(option => `<option value="${escapeHtml(option)}" ${option === value ? 'selected' : ''}>${escapeHtml(option)}${samples[option] ? ' — ' + escapeHtml(samples[option]) : ' (saved format)'}</option>`).join('')}</select>`;
+            }
             if (kind === 'collation' || kind === 'sqlAttribute') {
                 const column = selectedColumn();
                 return kind === 'collation' ? `<select data-field-property="collation" aria-label="Collation for ${escapeHtml(column.name)}" ${column.lookup || column.type === 'Calculated Field' || !/^(CHAR|VARCHAR|TINYTEXT|TEXT|MEDIUMTEXT|LONGTEXT|ENUM|SET)\b/i.test(columnSqlType(column)) ? 'disabled' : ''}>
@@ -400,7 +406,7 @@ function initDesignViews(db) {
             const rows = [
                 ['Read Only When Disconnected', 'readOnlyWhenDisconnected', ['No', 'Yes']], ['Subdatasheet Expanded', 'subdatasheetExpanded', ['No', 'Yes']],
                 ['Subdatasheet Height', 'subdatasheetHeight'], ['Orientation', 'orientation', ['Left-to-Right', 'Right-to-Left']],
-                ['Description', 'description'], ['Default View', 'defaultView', ['Datasheet', 'PivotTable', 'PivotChart']],
+                ['Description', 'description'], ['Default View', 'defaultView', ['Datasheet']],
                 ['Validation Rule', 'validationRule'], ['Validation Text', 'validationText'], ['Filter', 'filter'], ['Order By', 'orderBy'],
                 ['Subdatasheet Name', 'subdatasheetName'], ['Link Child Fields', 'linkChildFields'], ['Link Master Fields', 'linkMasterFields'],
                 ['Filter On Load', 'filterOnLoad', ['No', 'Yes']], ['Order By On Load', 'orderByOnLoad', ['No', 'Yes']]
@@ -409,13 +415,13 @@ function initDesignViews(db) {
             const pending = managementError || 'Loading…';
             const primary = state?.indexes?.find(index => index.type === 'PRIMARY')?.columns.map(part => part.name).join(', ') || visibleColumns().filter(column => column.primaryKey).map(column => column.name).join(', ') || 'None';
             const dropdown = (key, value, values, label) => `<select data-schema-property="${key}" aria-label="${label}" title="${escapeHtml(value || '')}" ${!state || managementLoading || state.options.engine !== 'mysql' ? 'disabled' : ''}>${[...new Set([value, ...values])].filter(value => value !== undefined && value !== null).map(option => `<option value="${escapeHtml(option)}" ${option === value ? 'selected' : ''}>${escapeHtml(option || 'Not applicable')}</option>`).join('')}</select>`;
-            host.innerHTML = `<div class="prop-label">Primary key</div><div class="prop-value">${schemaPropertyControl(primary, 'primary', 'primary key')}</div>
+            host.innerHTML = `<div class="prop-label">Table setup</div><div class="prop-value"><button type="button" data-table-setup>Properties…</button></div><div class="prop-label">Primary key</div><div class="prop-value">${schemaPropertyControl(primary, 'primary', 'primary key')}</div>
                 <div class="prop-label">Table name</div><div class="prop-value">${schemaPropertyControl(state?.name || tableName, 'table', 'table name')}</div>
                 <div class="prop-label">Storage engine</div><div class="prop-value">${dropdown('storageEngine', state?.storageEngine ?? pending, state?.engines || [], 'Storage engine')}</div>
                 <div class="prop-label">Table collation</div><div class="prop-value">${dropdown('collation', state?.collation ?? pending, state?.options.collations.map(item => item.name) || [], 'Table collation')}</div>
                 <div class="prop-label">SQL table comment</div><div class="prop-value">${schemaPropertyControl(state ? state.comment || '' : pending, 'table', 'SQL table comment')}</div>` + rows.map(([label, key, options]) => `<div class="prop-label">${escapeHtml(label)}</div><div class="prop-value">${options
                 ? `<select data-table-property="${key}">${options.map(option => `<option ${option === tableProperties[key] ? 'selected' : ''}>${escapeHtml(option)}</option>`).join('')}</select>`
-                : `<input data-table-property="${key}" value="${escapeHtml(tableProperties[key] || '')}">`}</div>`).join('');
+                : key === 'validationRule' ? `<button type="button" data-table-setup="validation">${escapeHtml(tableProperties.validationJavascript ? 'Edit validation…' : 'Set up validation…')}</button>` : `<input data-table-property="${key}" value="${escapeHtml(tableProperties[key] || '')}">`}</div>`).join('');
         }
 
         function renderRows() {
@@ -656,7 +662,7 @@ function initDesignViews(db) {
                 inputMask: column.inputMask || '', inputMaskName: column.inputMaskName || '', inputMaskPlaceholder: column.inputMaskPlaceholder ?? '_',
                 inputMaskStoreSymbols: column.inputMaskStoreSymbols !== false, validationRule: column.validationRule || '',
                 validationJavascript: column.validationJavascript || '', validationInterpretNatural: Boolean(column.validationInterpretNatural),
-                validationText: column.validationText || '',
+                validationText: column.validationText || '', textAlign: column.textAlign || 'General',
                 allowZeroLength: column.allowZeroLength !== false,
                 mysqlType: columnSqlType(column).replace(/ AUTO_INCREMENT$/, ''), fieldSize: column.fieldSize,
                 ...(column.collationEdited ? { collation: column.collation || '' } : {}),
@@ -781,6 +787,16 @@ function initDesignViews(db) {
             return saveDesign({ promptForConfirmation: false });
         }
 
+        async function setupTableProperties(tab = 'general') {
+            const result = await showTablePropertiesDialog({ table: tableName, columns: visibleColumns(), properties: tableProperties, tab });
+            if (result) { Object.assign(tableProperties, result); renderPropertySheet(); updateQuickSaveState(); }
+        }
+
+        async function testValidationRules() {
+            if (isDirty() && !await saveDesign()) return;
+            await testTableValidation(tableName, tableProperties);
+        }
+
         function togglePropertySheet(force) {
             const sheet = view.querySelector('[data-property-sheet]');
             const layout = view.querySelector('.table-design-layout');
@@ -803,6 +819,7 @@ function initDesignViews(db) {
         updateDesignRibbonState();
 
         view.addEventListener('click', async event => {
+            if (event.target.closest('[data-table-setup]')) { await setupTableProperties(event.target.closest('[data-table-setup]').dataset.tableSetup || 'general'); return; }
             const managementButton = event.target.closest('[data-manage-schema]');
             if (managementButton) { await openManagement(managementButton.dataset.manageSchema); return; }
             const row = event.target.closest('[data-design-row]');
@@ -835,7 +852,7 @@ function initDesignViews(db) {
             if (event.target.matches('[data-design-name]')) column.name = event.target.value.trim();
             if (event.target.matches('[data-design-comment]')) column.comment = event.target.value;
             const key = event.target.dataset.fieldProperty;
-            if (key === 'sqlDefaultMode') return;
+            if (key === 'sqlDefaultMode' || key === 'mysqlType') return;
             if (key && column) {
                 const value = event.target.value;
                 if (key === 'collation') column.collationEdited = true;
@@ -920,6 +937,7 @@ function initDesignViews(db) {
             const column = columns[Number(typeSelect.closest('[data-design-row]').dataset.designRow)];
             const native = typeSelect.value.startsWith('sql:');
             column.type = native ? accessTypeForSql(typeSelect.value.slice(4)) : typeSelect.value;
+            if (!(fieldFormatOptions[column.type] || []).includes(column.acaciadbFormat)) column.acaciadbFormat = defaultFieldFormats[column.type] || '';
             column.mysqlType = native ? typeSelect.value.slice(4) : mysqlFieldTypeLabel(column.type).replace(/ \(.+\)$/, '');
             const size = column.mysqlType.match(/^(?:VAR)?(?:CHAR|BINARY)\((\d+)\)/i);
             column.fieldSize = size ? Number(size[1]) : null;
@@ -987,6 +1005,11 @@ function initDesignViews(db) {
             saveDesign,
             confirmClose,
             togglePropertySheet,
+            setupTableProperties, testValidationRules,
+            openTableEvent: async event => {
+                if (isDirty() && !await saveDesign()) return;
+                await showTableEventDialog({ table: tableName, event });
+            },
             openIndexesDialog,
             openForeignKeysDialog: () => openManagement('foreign'),
             openPrimaryKeyDialog: () => openManagement('primary'),

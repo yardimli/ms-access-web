@@ -1,4 +1,41 @@
+// Start scrolling only on empty space, preserving normal interaction with controls.
+(() => {
+    let drag = null;
+    let suppressClick = false;
+    const controls = 'button, input, select, textarea, a, label, [role="button"], [contenteditable="true"]';
+    ribbon.addEventListener('pointerdown', event => {
+        if (event.button !== 0 || event.target.closest(controls) || ribbon.scrollWidth <= ribbon.clientWidth) return;
+        drag = { id: event.pointerId, x: event.clientX, scroll: ribbon.scrollLeft, moved: false };
+        suppressClick = false;
+        ribbon.setPointerCapture(event.pointerId);
+    });
+    ribbon.addEventListener('pointermove', event => {
+        if (!drag || drag.id !== event.pointerId) return;
+        const distance = event.clientX - drag.x;
+        if (!drag.moved && Math.abs(distance) < 5) return;
+        drag.moved = true;
+        ribbon.classList.add('ribbon-dragging');
+        ribbon.scrollLeft = drag.scroll - distance;
+        event.preventDefault();
+    });
+    const finish = event => {
+        if (!drag || drag.id !== event.pointerId) return;
+        suppressClick = drag.moved;
+        drag = null;
+        ribbon.classList.remove('ribbon-dragging');
+        if (ribbon.hasPointerCapture(event.pointerId)) ribbon.releasePointerCapture(event.pointerId);
+        setTimeout(() => { suppressClick = false; }, 0);
+    };
+    ribbon.addEventListener('pointerup', finish);
+    ribbon.addEventListener('pointercancel', finish);
+    ribbon.addEventListener('lostpointercapture', finish);
+    ribbon.addEventListener('click', event => {
+        if (suppressClick) { event.preventDefault(); event.stopImmediatePropagation(); suppressClick = false; }
+    }, true);
+})();
+
 document.addEventListener('click', async event => {
+    if (event.target.closest('button:disabled')) return;
     if (event.target.closest('[data-quick-save]')) {
         await quickSave();
         return;
@@ -82,7 +119,23 @@ document.addEventListener('click', async event => {
         return;
     }
 
+    const eventCommand = event.target.closest('[data-command]');
+    if (eventCommand && !eventCommand.disabled && TABLE_EVENT_LABELS[eventCommand.dataset.command] && (isTableDesignView(currentView) || isTableDatasheetView(currentView))) {
+        const controller = isTableDesignView(currentView) ? window.acaciadbActiveDesignController : window.acaciadbActiveTableController;
+        try { await controller?.openTableEvent?.(eventCommand.dataset.command); }
+        catch (error) { await showMessageDialog({ title: 'Table Event', message: error.message }); }
+        return;
+    }
     const propertySheetCommand = event.target.closest('[data-command="properties"]');
+    const tableSetupCommand = event.target.closest('[data-command="builder"], [data-command="test-validation"]');
+    if ((tableSetupCommand || (propertySheetCommand && isTableDatasheetView(currentView))) && (isTableDesignView(currentView) || isTableDatasheetView(currentView))) {
+        const controller = isTableDesignView(currentView) ? window.acaciadbActiveDesignController : window.acaciadbActiveTableController;
+        try {
+            if (tableSetupCommand?.dataset.command === 'test-validation') await controller?.testValidationRules?.();
+            else await controller?.setupTableProperties?.(tableSetupCommand ? 'validation' : 'general');
+        } catch (error) { await showMessageDialog({ title: 'Table Properties', message: error.message }); }
+        return;
+    }
     if (propertySheetCommand && (isTableDesignView(currentView) || currentView.startsWith('design-form-'))) {
         if (isTableDesignView(currentView) && window.acaciadbActiveDesignController?.togglePropertySheet) {
             window.acaciadbActiveDesignController.togglePropertySheet();
@@ -92,7 +145,7 @@ document.addEventListener('click', async event => {
         return;
     }
 
-    const designCommand = event.target.closest('.table-design-ribbon [data-command]');
+    const designCommand = event.target.closest('.home-ribbon [data-command="index"]');
     if (designCommand && isTableDesignView(currentView) && !designCommand.disabled && ['index', 'relationships', 'insert-row', 'delete', 'lookup', 'primary-key'].includes(designCommand.dataset.command)) {
         const controller = window.acaciadbActiveDesignController;
         if (designCommand.dataset.command === 'index') await controller?.openIndexesDialog?.();

@@ -548,8 +548,11 @@ function openHomeMenu(button, key) {
 
 function renderHomeRibbon() {
     closeCreateMenu();
+    const tableDesign = isTableDesignView(currentView);
+    const tableView = tableDesign || isTableDatasheetView(currentView);
     ribbon.innerHTML = `
-        <div class="home-ribbon">
+        <div class="home-ribbon ${tableView ? 'table-home-ribbon' : ''}">
+            ${tableView ? `<div class="home-group" data-label="Views">${homeBig(tableDesign ? 'grid' : 'design', 'View', { view: tableDesign ? '@datasheet' : '@design' })}</div>` : ''}
             <div class="home-group" data-label="Clipboard">
                 ${homeBig('paste', 'Paste', { caret: true, menu: 'paste' })}
                 <div class="home-stack">
@@ -592,14 +595,25 @@ function renderHomeRibbon() {
                     ${homeMini('select', 'Select', { caret: true, menu: 'select' })}
                 </div>
             </div>
+            ${tableView ? textFormattingGroup() : ''}
+            ${tableDesign ? `<div class="home-group" data-label="Show/Hide"><div class="home-stack">${homeMini('properties', 'Property Sheet')}${homeMini('index', 'Indexes')}</div></div>` : ''}
         </div>
     `;
+    if (tableDesign) {
+        ribbon.querySelectorAll('.home-group:not([data-label="Views"]):not([data-label="Show/Hide"]) button').forEach(button => {
+            button.disabled = true;
+            button.classList.add('disabled');
+        });
+    }
 }
 
 function renderTextFormattingRibbon() {
     closeCreateMenu();
-    ribbon.innerHTML = `
-        <div class="home-ribbon text-formatting-ribbon">
+    ribbon.innerHTML = `<div class="home-ribbon text-formatting-ribbon">${textFormattingGroup()}</div>`;
+}
+
+function textFormattingGroup() {
+    return `
             <div class="home-group home-text-group" data-label="Text Formatting">
                 <div class="home-format-panel">
                     <div class="home-format-row">
@@ -624,7 +638,6 @@ function renderTextFormattingRibbon() {
                     </div>
                 </div>
             </div>
-        </div>
     `;
 }
 
@@ -813,6 +826,8 @@ function compactRibbonGroups() {
     ].join(', ');
 
     groups.forEach(group => {
+        if (group.classList.contains('fields-view-group')) return;
+        if (group.closest('.home-ribbon') && (isTableDatasheetView(currentView) || isTableDesignView(currentView))) return;
         const commands = Array.from(group.querySelectorAll(commandSelector));
         if (!commands.length) return;
 
@@ -834,6 +849,9 @@ function compactRibbonGroups() {
 
 
 function renderRibbon(name) {
+    if (name === 'table') name = isTableDatasheetView(currentView) ? 'fields' : 'home';
+    ribbon.scrollLeft = 0;
+    if (name === 'table-design' || ((isTableDesignView(currentView) || isTableDatasheetView(currentView)) && name === 'text-formatting') || (isTableDesignView(currentView) && ['fields', 'table'].includes(name))) name = 'home';
     closeMoreFieldsMenu();
     closeValidationMenu();
     closeCreateMenu();
@@ -858,11 +876,6 @@ function renderRibbon(name) {
         return;
     }
 
-    if (name === 'table-design') {
-        renderTableDesignRibbon();
-        return;
-    }
-
     if (name === 'form-design') {
         renderFormDesignRibbon();
         return;
@@ -879,7 +892,7 @@ function renderRibbon(name) {
     }
 
     const groups = ribbons[name] || ribbons.home;
-    ribbon.innerHTML = `<div class="ribbon-content">${groups.map(([label, commands]) => `
+    ribbon.innerHTML = `<div class="ribbon-content ${name === 'table' ? 'table-properties-ribbon' : ''}">${groups.map(([label, commands]) => `
         <div class="ribbon-group" data-label="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">
             ${commands.map(([icon, text, view, options = {}]) => `
                 <button class="ribbon-command" data-command="${escapeHtml(icon)}" ${view ? `data-view="${escapeHtml(view)}"` : ''} ${options.title ? `title="${escapeHtml(options.title)}"` : ''}>
@@ -902,7 +915,7 @@ function isTableDesignView(view) {
 function updateContextualRibbon(view) {
     const tableDatasheet = isTableDatasheetView(view);
     const tableDesign = isTableDesignView(view);
-    const showTableTools = tableDatasheet || tableDesign;
+    const showTableTools = tableDatasheet;
     const formDesign = view.startsWith('design-form-');
 
     updateObjectPaneResizeState(view);
@@ -914,12 +927,10 @@ function updateContextualRibbon(view) {
     document.querySelectorAll('[data-table-context="datasheet"]').forEach(tab => {
         tab.classList.toggle('hidden', !tableDatasheet);
     });
-    document.querySelectorAll('[data-table-context="design"]').forEach(tab => {
-        tab.classList.toggle('hidden', !tableDesign);
-    });
+    document.querySelector('[data-ribbon="text-formatting"]')?.classList.toggle('hidden', tableDatasheet || tableDesign);
 
-    if (tableDesign && currentRibbon !== 'table-design') {
-        activateRibbonTab('table-design');
+    if (tableDesign) {
+        activateRibbonTab('home');
         return;
     }
 
@@ -928,8 +939,8 @@ function updateContextualRibbon(view) {
         return;
     }
 
-    if (tableDatasheet && !['fields', 'table'].includes(currentRibbon)) {
-        activateRibbonTab('fields');
+    if (tableDatasheet) {
+        activateRibbonTab(['fields', 'table', 'home'].includes(currentRibbon) ? currentRibbon : 'home');
         return;
     }
 
@@ -939,6 +950,8 @@ function updateContextualRibbon(view) {
 }
 
 function activateRibbonTab(name) {
+    if (name === 'table') name = isTableDatasheetView(currentView) ? 'fields' : 'home';
+    if (name === 'table-design' || ((isTableDesignView(currentView) || isTableDatasheetView(currentView)) && name === 'text-formatting') || (isTableDesignView(currentView) && ['fields', 'table'].includes(name))) name = 'home';
     currentRibbon = name;
     document.querySelectorAll('.ribbon-tab').forEach(tab => {
         tab.classList.toggle('active', tab.dataset.ribbon === name);

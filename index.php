@@ -70,9 +70,7 @@ $brandAssetVersion = filemtime(__DIR__ . '/assets/acaciadb-icon.png');
                     <button class="ribbon-tab px-5" data-ribbon="text-formatting">Text Formatting</button>
                 </nav>
                 <nav class="contextual-ribbon-tabs hidden" id="table-tools-tabs" aria-label="Table Tools">
-                    <button class="ribbon-tab table-context-tab px-5 hidden" data-ribbon="table-design" data-table-context="design">Design</button>
                     <button class="ribbon-tab table-context-tab px-5 hidden" data-ribbon="fields" data-table-context="datasheet">Fields</button>
-                    <button class="ribbon-tab table-context-tab px-5 hidden" data-ribbon="table" data-table-context="datasheet">Table</button>
                 </nav>
                 <nav class="contextual-ribbon-tabs hidden" id="form-tools-tabs" aria-label="Form Design Tools">
                     <button class="ribbon-tab form-context-tab px-5" data-ribbon="form-design">Design</button>
@@ -129,11 +127,15 @@ $brandAssetVersion = filemtime(__DIR__ . '/assets/acaciadb-icon.png');
     <?php include __DIR__ . '/templates.php'; ?>
     <?php include __DIR__ . '/templates/expression-builder.php'; ?>
     <script src="assets/expression-functions.js"></script>
+    <script src="assets/expression-help.js?v=<?= filemtime(__DIR__ . '/assets/expression-help.js') ?>"></script>
     <script src="assets/expression-builder.js?v=<?= filemtime(__DIR__ . '/assets/expression-builder.js') ?>"></script>
     <script src="assets/tables_ribbon.js?v=<?= $tableAssetVersion ?>"></script>
     <script src="assets/tables_grid.js?v=<?= $tableAssetVersion ?>"></script>
     <script src="assets/tables_editing.js?v=<?= $tableAssetVersion ?>"></script>
+    <script src="vendor/imask/imask.min.js?v=7.6.1"></script>
     <script src="assets/tables_input_mask.js?v=<?= $tableAssetVersion ?>"></script>
+    <script src="assets/tables_properties.js?v=<?= $tableAssetVersion ?>"></script>
+    <script src="assets/tables_events.js?v=<?= $tableAssetVersion ?>"></script>
     <script src="assets/tables_lookup.js?v=<?= $tableAssetVersion ?>"></script>
     <script src="assets/tables_datasheet.js?v=<?= $tableAssetVersion ?>"></script>
     <script src="assets/tables_design.js?v=<?= $tableAssetVersion ?>"></script>

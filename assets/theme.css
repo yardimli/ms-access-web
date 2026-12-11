@@ -926,6 +926,32 @@ html[data-theme="dark"] .database-chat-dialog .database-chat-message { backgroun
 html[data-theme="dark"] .database-chat-dialog .database-chat-message.user { background: #293d4d; border-color: #4b687e; }
 html[data-theme="dark"] .database-chat-dialog .dialog-actions { background: transparent !important; }
 html[data-theme="dark"] .database-chat-dialog textarea::placeholder { color: #a5aeb9; }
+html[data-theme="dark"] .table-properties-dialog .table-generate-button { background: #40576a; color: #f4f7fa; border-color: #718ba2; }
+html[data-theme="dark"] .table-properties-dialog .table-generate-button:hover:not(:disabled) { background: #506b80; }
+
+/* Child text colors must follow dark surfaces, rather than light-mode fixed grays. */
+html[data-theme="dark"] .validation-menu-item strong,
+html[data-theme="dark"] .field-properties-title,
+html[data-theme="dark"] .property-sheet p { color: var(--acacia-text); }
+html[data-theme="dark"] .record-page-controls label,
+html[data-theme="dark"] .add-column-item { color: var(--acacia-text); }
+html[data-theme="dark"] .validation-menu-item em,
+html[data-theme="dark"] .field-properties-body p,
+html[data-theme="dark"] .file-server-tile small,
+html[data-theme="dark"] .file-import-object small { color: var(--acacia-muted); }
+html[data-theme="dark"] .database-list-name small,
+html[data-theme="dark"] .database-detail-title p,
+html[data-theme="dark"] .file-scan-overlay small { color: var(--acacia-muted); }
+html[data-theme="dark"] .file-section-title button,
+html[data-theme="dark"] .add-column-item span:first-child { color: #9acbfa; }
+html[data-theme="dark"] .schema-management-dialog [data-error] { color: #ffb4bc; }
+html[data-theme="dark"] .validation-menu-icon,
+html[data-theme="dark"] .validation-menu-icon i { color: #9acbfa; }
+html[data-theme="dark"] .validation-menu-item:focus-visible {
+    outline: 2px solid #9acbfa;
+    outline-offset: -2px;
+    background: #34485a;
+}
 
 /* Compact web ribbon: retain group dividers, with no more than four rows per stack. */
 .ribbon-group,

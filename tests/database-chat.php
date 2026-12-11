@@ -27,6 +27,21 @@ check_chat(chat_sql("UPDATE Contacts SET Name='a;b',Amount=2.5 WHERE ID>=1;") !=
 chat_apply($db,['message'=>'edit','actions'=>[['type'=>'sql','sql'=>'ALTER TABLE Contacts RENAME COLUMN Email TO EmailAddress']]]);
 check_chat(in_array('EmailAddress',array_column($db->pdo->query('PRAGMA table_info(Contacts)')->fetchAll(),'name')), 'Field edit failed.');
 echo "PASS: sequential SQL/object actions, rollback, structure-only context, SQL validation, field editing.\n";
+$beforeMask = $db->pdo->query('SELECT Name FROM Contacts')->fetchColumn();
+$metaBefore = fetch_table_metadata($db, 'Contacts');
+$metaBefore['columns']['Name']['friendlyName'] = 'Contact name';
+save_table_metadata($db, 'Contacts', $metaBefore);
+chat_apply($db, ['message'=>'Add an edit-time mask', 'actions'=>[['type'=>'set_input_mask','table'=>'Contacts','field'=>'Name','mask'=>'>LLLL','name'=>'Four letters','placeholder'=>'_','storeSymbols'=>true]]]);
+$masked = fetch_table_metadata($db, 'Contacts')['columns']['Name'];
+check_chat($masked['inputMask'] === '>LLLL' && $masked['friendlyName'] === 'Contact name', 'Mask metadata lost');
+check_chat($db->pdo->query('SELECT Name FROM Contacts')->fetchColumn() === $beforeMask, 'Mask modified existing records');
+check_chat(chat_structure($db)['tables']['Contacts']['inputMasks']['Name']['inputMask'] === '>LLLL', 'Mask not visible in structural context');
+reject_chat(fn()=>chat_apply($db,['message'=>'rollback mask','actions'=>[
+    ['type'=>'set_input_mask','table'=>'Contacts','field'=>'Name','mask'=>'0000'],
+    ['type'=>'set_input_mask','table'=>'Contacts','field'=>'Missing','mask'=>'0000']
+]]));
+check_chat(fetch_table_metadata($db,'Contacts')['columns']['Name']['inputMask'] === '>LLLL', 'Mask rollback failed');
+echo "PASS: database chat mask metadata, unchanged records, preserved properties and transactional rollback.\n";
 if (in_array('--live', $argv, true)) {
     $live = new SQLiteConnection(':memory:'); ensure_acaciadb_storage($live);
     $response = chat_completion([['role'=>'user','content'=>'Create a Contacts table with an AutoNumber ID and Name text field, and a simple contact entry form.']],chat_structure($live));

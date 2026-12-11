@@ -65,6 +65,120 @@ function formatInputMaskPreview(value, mask, placeholder = '_') {
     return output.join('');
 }
 
+function enforceInputMask(value, column = {}) {
+    const mask = column.inputMask || '';
+    if (value === null || value === undefined || value === '' || !mask || mask === 'Password') return value;
+    let canonical = null;
+    const temporal = ['Date/Time', 'Date & Time'].includes(column.type);
+    const date = temporal && String(value).match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2})(?::(\d{2}))?)?$/);
+    if (date) {
+        const parsed = new Date(`${date[1]}-${date[2]}-${date[3]}T00:00:00Z`);
+        if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== `${date[1]}-${date[2]}-${date[3]}`) throw new Error('Enter a valid calendar date.');
+        canonical = value;
+        if (mask === '00/00/0000') value = (column.inputMaskName || '').includes('DD/MM') ? `${date[3]}/${date[2]}/${date[1]}` : `${date[2]}/${date[3]}/${date[1]}`;
+        else if (mask === '0000-00-00') value = `${date[1]}-${date[2]}-${date[3]}`;
+        else if (mask === '00:00' || mask === '00:00:00') value = (date[4] || '00:00') + (mask === '00:00:00' ? ':' + (date[5] || '00') : '');
+        else canonical = null;
+    }
+    if (mask.length > 256 || String(value).length > 4096) throw new Error('Input mask or value is too long.');
+    const tokens = []; let mode = '', escaped = false;
+    for (const char of mask) {
+        if (char === '\\' && !escaped) { escaped = true; continue; }
+        if (!escaped && ['>', '<'].includes(char)) { mode = char; continue; }
+        if (!escaped && char === '!') continue;
+        tokens.push({ char, slot: !escaped && '09#L?Aa&C'.includes(char), mode }); escaped = false;
+    }
+    const input = [...String(value)], failed = new Set();
+    function walk(ti, vi) {
+        const key = `${ti}:${vi}`;
+        if (failed.has(key)) return null;
+        if (ti === tokens.length) return vi === input.length ? ['', ''] : null;
+        const { char, slot, mode } = tokens[ti];
+        if (!slot) {
+            let next = input[vi] === char ? walk(ti + 1, vi + 1) : null;
+            next ??= walk(ti + 1, vi);
+            if (next) return [char + next[0], next[1]];
+        } else {
+            let value = input[vi] || '';
+            const pattern = { '0': /^[0-9]$/, '9': /^[0-9 ]$/, '#': /^[0-9 +\-]$/, L: /^[A-Za-z]$/, '?': /^[A-Za-z]$/, A: /^[A-Za-z0-9]$/, a: /^[A-Za-z0-9]$/ }[char] || /^.$/su;
+            if (value && pattern.test(value)) {
+                const next = walk(ti + 1, vi + 1);
+                if (next) { value = mode === '>' ? value.toUpperCase() : mode === '<' ? value.toLowerCase() : value; return [value + next[0], value + next[1]]; }
+            }
+            if ('9#?aC'.includes(char)) { const next = walk(ti + 1, vi); if (next) return next; }
+        }
+        failed.add(key); return null;
+    }
+    const result = walk(0, 0);
+    if (!result) throw new Error(`${column.label || column.name || 'Value'} must match input mask ${mask}.`);
+    return canonical ?? result[!temporal && column.inputMaskStoreSymbols === false ? 1 : 0];
+}
+
+// Translate Access tokens rather than exposing IMask's different token syntax.
+function inputMaskEditorOptions(column) {
+    let mask = '', mode = '', escaped = false, index = 0;
+    const definitions = {};
+    for (const token of column.inputMask) {
+        if (!escaped && token === '\\') { escaped = true; continue; }
+        if (!escaped && ['>', '<'].includes(token)) { mode = token; continue; }
+        if (!escaped && token === '!') continue;
+        if (!escaped && '09#L?Aa&C'.includes(token)) {
+            const key = String.fromCharCode(0xE000 + index++);
+            const caseMode = mode;
+            definitions[key] = {
+                mask: { '0': /[0-9]/, '9': /[0-9 ]/, '#': /[0-9 +\-]/, L: /[A-Za-z]/, '?': /[A-Za-z]/, A: /[A-Za-z0-9]/, a: /[A-Za-z0-9]/ }[token] || /[^\r\n]/u,
+                prepareChar: value => caseMode === '>' ? value.toUpperCase() : caseMode === '<' ? value.toLowerCase() : value
+            };
+            // Show optional positions too. Completion is checked by our Access
+            // validator, which can leave these slots empty.
+            mask += key;
+        } else mask += `\\${token}`;
+        escaped = false;
+    }
+    return { mask, definitions, lazy: false, placeholderChar: column.inputMaskPlaceholder || '_', overwrite: 'shift' };
+}
+
+function attachInputMaskEditor(input, column, { preserveOriginal = true } = {}) {
+    if (!column.inputMask || column.inputMask === 'Password' || input.type !== 'text') return null;
+    const original = input.value;
+    let mask = null, edited = false;
+    input.title = `Input mask: ${column.inputMask}`;
+    input.setAttribute('aria-description', `Enter a value using mask ${column.inputMask}`);
+    input.placeholder = formatInputMaskPreview('', column.inputMask, column.inputMaskPlaceholder || '_');
+    function start(value) {
+        input.value = value;
+        mask = IMask(input, inputMaskEditorOptions(column));
+        mask.on('accept', () => { edited = true; });
+    }
+    let initial = original;
+    let legacy = false;
+    try {
+        enforceInputMask(original, column);
+        if (['Date/Time', 'Date & Time'].includes(column.type)) {
+            const date = original.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2})(?::(\d{2}))?)?/);
+            if (date && column.inputMask === '00/00/0000') initial = (column.inputMaskName || '').includes('DD/MM') ? `${date[3]}/${date[2]}/${date[1]}` : `${date[2]}/${date[3]}/${date[1]}`;
+            else if (date && column.inputMask.startsWith('00:00')) initial = (date[4] || '00:00') + (column.inputMask === '00:00:00' ? ':' + (date[5] || '00') : '');
+            else if (date && column.inputMask === '0000-00-00') initial = original.slice(0, 10);
+        }
+    } catch { legacy = preserveOriginal && original !== ''; }
+    // Do not silently filter historical values merely by opening their editor.
+    if (!legacy) start(initial);
+    function beforeInput() {
+        edited = true;
+        if (!mask) { start(''); input.setSelectionRange(0, 0); }
+    }
+    input.addEventListener('beforeinput', beforeInput);
+    return {
+        value(validate = true) {
+            if (preserveOriginal && !edited) return original;
+            if (!mask) return input.value;
+            if (!mask.unmaskedValue) return '';
+            return validate ? enforceInputMask(mask.unmaskedValue, column) : mask.value;
+        },
+        destroy() { input.removeEventListener('beforeinput', beforeInput); mask?.destroy(); }
+    };
+}
+
 function showInputMaskHelpDialog() {
     const rows = [
         ['0', 'Numbers 0 to 9 required; plus and minus signs not allowed.', '&', 'Character or space required.'],
@@ -105,6 +219,7 @@ window.AcaciaDBInputMaskWizard = {
                 tryValue: ''
             };
             let result = null;
+            let tryEditor = null;
             const dialog = document.createElement('dialog');
             dialog.className = 'acaciadb-dialog input-mask-wizard-dialog';
             document.body.appendChild(dialog);
@@ -151,6 +266,7 @@ window.AcaciaDBInputMaskWizard = {
             }
 
             function render() {
+                tryEditor?.destroy();
                 dialog.innerHTML = `<form method="dialog"><div class="acaciadb-dialog-title"><span>Input Mask Wizard</span><button type="button" data-mask-cancel aria-label="Close"><i class="fas fa-times"></i></button></div>
                     <div class="input-mask-wizard-body">${stepBody()}</div>
                     <div class="input-mask-wizard-footer">
@@ -174,9 +290,19 @@ window.AcaciaDBInputMaskWizard = {
                     state.mask = preset.mask;
                     render();
                 }));
+                function bindTryEditor() {
+                    tryEditor?.destroy();
+                    const input = dialog.querySelector('[data-mask-try]');
+                    if (!input) return;
+                    input.value = state.tryValue;
+                    input.type = state.mask === 'Password' ? 'password' : 'text';
+                    tryEditor = attachInputMaskEditor(input, { inputMask: state.mask, inputMaskPlaceholder: state.placeholder }, { preserveOriginal: false });
+                }
+                bindTryEditor();
                 dialog.querySelector('[data-mask-name]')?.addEventListener('input', event => { state.name = event.target.value; });
                 dialog.querySelector('[data-mask-pattern]')?.addEventListener('input', event => {
                     state.mask = event.target.value;
+                    bindTryEditor();
                     state.selectedPreset = 'Custom';
                     state.name = 'Custom';
                     const nameInput = dialog.querySelector('[data-mask-name]');
@@ -192,14 +318,14 @@ window.AcaciaDBInputMaskWizard = {
                 dialog.querySelector('[data-mask-placeholder]')?.addEventListener('change', event => { state.placeholder = event.target.value; render(); });
                 dialog.querySelectorAll('input[name="maskStorage"]').forEach(input => input.addEventListener('change', () => { state.storeSymbols = input.value === 'with'; }));
                 dialog.querySelector('[data-mask-try]')?.addEventListener('input', event => {
-                    state.tryValue = event.target.value;
+                    state.tryValue = tryEditor ? tryEditor.value(false) : event.target.value;
                     const output = dialog.querySelector('[data-mask-preview]');
                     if (output) output.textContent = preview();
                 });
             }
 
             dialog.addEventListener('cancel', event => { event.preventDefault(); finish(null); });
-            dialog.addEventListener('close', () => { dialog.remove(); resolve(result); }, { once: true });
+            dialog.addEventListener('close', () => { tryEditor?.destroy(); dialog.remove(); resolve(result); }, { once: true });
             render();
             showMovableModal(dialog);
         });

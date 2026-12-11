@@ -54,7 +54,7 @@ REGEX;
 function access_type_for_sql(string $type): string
 {
     $base = strtoupper(preg_replace('/[\s(].*/', '', $type));
-    if (in_array($base, ['BINARY', 'VARBINARY', 'TINYBLOB', 'BLOB', 'MEDIUMBLOB', 'LONGBLOB', 'GEOMETRY', 'POINT', 'LINESTRING', 'POLYGON', 'MULTIPOINT', 'MULTILINESTRING', 'MULTIPOLYGON', 'GEOMETRYCOLLECTION', 'VECTOR'], true)) return 'OLE Object';
+    if (in_array($base, ['BINARY', 'VARBINARY', 'TINYBLOB', 'BLOB', 'MEDIUMBLOB', 'LONGBLOB', 'GEOMETRY', 'POINT', 'LINESTRING', 'POLYGON', 'MULTIPOINT', 'MULTILINESTRING', 'MULTIPOLYGON', 'GEOMETRYCOLLECTION', 'VECTOR'], true)) return 'Long Text';
     if (in_array($base, ['TINYTEXT', 'TEXT', 'MEDIUMTEXT', 'LONGTEXT', 'JSON'], true)) return 'Long Text';
     if (in_array($base, ['DATE', 'TIME', 'DATETIME', 'TIMESTAMP'], true)) return 'Date/Time';
     if ($base === 'BOOLEAN') return 'Yes/No';

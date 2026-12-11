@@ -64,6 +64,7 @@ function isHtmlTextColumn(type) {
 }
 
 function isLargeTextColumn(column = {}) {
+    if ((column.acaciadbType || column.type) === 'Attachment') return false;
     if (column.lookup) {
         return false;
     }
@@ -167,12 +168,21 @@ function tableCellMarkup(column, value, options = {}) {
         `data-column="${escapeHtml(column.name)}"`,
         `data-type="${escapeHtml(column.type)}"`
     ];
+    if (['Left', 'Center', 'Right'].includes(column.textAlign)) attrs.push(`style="text-align:${column.textAlign.toLowerCase()}"`);
     if (isLargeTextColumn(column)) attrs.push('title="Double-click to edit long text"');
     if (options.insert) attrs.push('data-insert-cell="true"');
 
     const displayValue = value === '(New)' ? '(New)' : formatColumnValue(column, value);
     let content = escapeHtml(displayValue);
-    if (isYesNoColumn(column.type) && value !== '(New)') {
+    if ((column.acaciadbType || column.type) === 'Attachment' && value !== '(New)') {
+        const files = attachmentFiles(value);
+        content = `<span class="attachment-cell" title="Double-click to manage attachments"><i class="fas fa-paperclip" aria-hidden="true"></i> ${files === null ? 'Legacy attachment value' : files.length ? `${files.length} file${files.length === 1 ? '' : 's'}` : ''}</span>`;
+    } else if ((column.acaciadbType || column.type) === 'Hyperlink' && safeHyperlink(value)) {
+        const link = safeHyperlink(value);
+        content = `<a href="${escapeHtml(link.url)}" data-table-hyperlink title="Ctrl+click to open" rel="noopener noreferrer">${escapeHtml(link.label)}</a>`;
+    } else if (column.inputMask === 'Password' && value !== '(New)') {
+        content = '•'.repeat(Math.min(32, String(value || '').length));
+    } else if (isYesNoColumn(column.type) && value !== '(New)') {
         content = `<input type="checkbox" ${coerceYesNo(value) ? 'checked' : ''} disabled aria-label="${escapeHtml(column.label || column.name)}">`;
     } else if (isHtmlTextColumn(column.type) && value !== '(New)') {
         content = sanitizeHtmlText(value);
