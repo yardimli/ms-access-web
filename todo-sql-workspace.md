@@ -4,6 +4,10 @@ Added: 2026-10-05. This is the active, standalone worklist for building the SQL 
 
 ### Table feature integration update — 2026-12-10
 
+- [x] 2026-12-11: Datasheet appearance persists in table metadata; column alignment persists with field properties. HTML editing now has a dedicated formatting dialog and uses normal record saving. These settings do not automatically apply to arbitrary SQL result sets.
+
+- [x] 2026-12-11: Shared `app.css` UI colors use theme tokens for readable menus, panels, controls and helper text. Home font/More/Selection/size menu contrast is checked in both themes, including hover and keyboard focus. SQL workspace features are unchanged.
+
 - [x] 2026-12-11: Shared editable grids and input-mask wizard use locally bundled IMask for guided entry with visible slots and literals. This is an editor enhancement; SQL execution and existing record values are unaffected.
 
 - [x] 2026-12-11: Database chat can set input masks as field metadata without SQL constraints or rewriting records. Record APIs enforce masks only for inserts/changed field values; unrelated edits preserve legacy values. Existing-record validation scans exclude input masks. Direct SQL behavior is unchanged.

@@ -4,6 +4,12 @@ Last reviewed: 2026-12-11 (AI-first dialogs and stable table properties layout)
 
 ## Input masks on existing records — 2026-12-11
 
+- [x] Home datasheet formatting now persists per-table font, point size, bold/italic/underline, text/fill colors and gridlines in database metadata. Alignment persists on the current field and shares Design View's Text Align property. Ribbon selection states refresh when switching tables/fields; selections keep visible theme colors.
+- [x] HTML fields open a full modal editor through double-click or Home's Edit HTML action. Font/size, emphasis, colors/highlight, alignment, lists, indent/outdent and clear formatting live in the dialog; rich-only controls were removed from Home. Apply uses the normal record-save path; Cancel discards edits. Sanitization allows only supported tags and validated formatting styles.
+- [x] Browser checks cover table/field scope, persisted/reopened appearance, HTML style/list persistence, cancel, unsafe HTML stripping, invalid formatting rejection and editor sizing. Existing mask, table properties, Home ribbon and contrast regressions pass.
+
+- [x] Shared UI color migration: replaced hardcoded neutral text, surfaces and borders throughout `app.css` with semantic theme variables; added hover, disabled, accent-text, link and error tokens. Font/More/Selection/size menus now inherit readable colors in both themes, with visible keyboard focus. Artwork and color swatches retain intentional colors. Conventions documented in `docs/theming.md`; menu contrast tests cover normal/hover/focus at 4.5:1 or above.
+
 - [x] Bundled IMask 7.6.1 locally for datasheet/shared grid editors and the wizard's Try It input. Access tokens map to visible placeholder slots, automatic literals, case conversion and guided typing/paste/selection replacement. Existing unchanged values remain intact; application validation still decides required/optional completion and symbol storage.
 - [x] Browser regressions cover partial/complete phone entry, clearing, invalid characters, selection replacement, pasted formatted values, optional slots/custom placeholders, uppercase masks, dates, legacy values, raw storage and wizard pattern changes.
 

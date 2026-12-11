@@ -77,6 +77,7 @@ async function initTableViews(db) {
                 sortState
             });
             host.tabIndex = 0;
+            applyDatasheetFormatting(host, tableDef.structure.datasheetFormatting || {});
             installSubdatasheets(host, tableName, tableDef, rows);
         }
 
@@ -628,6 +629,7 @@ async function initTableViews(db) {
         function setActiveColumn(name) {
             activeColumnName = name || activeColumnName;
             updateFieldsRibbonState(columnByName(activeColumnName));
+            syncDatasheetFormattingRibbon();
         }
 
         async function openColumnDialog(columnName = activeColumnName) {
@@ -1368,6 +1370,16 @@ async function initTableViews(db) {
         renderTable();
         updateCellCursor();
         window.acaciadbActiveTableController = {
+            canEditHtml: () => isHtmlTextColumn(columnByName(activeColumnName)?.type),
+            editHtml: () => host.dispatchEvent(new CustomEvent('acaciadb-edit-cell', { detail: { cell: selectedCellElement() } })),
+            getFormatting: () => ({ ...tableDef.structure.datasheetFormatting, textAlign: columnByName(activeColumnName)?.textAlign || 'General' }),
+            async setFormatting(format) {
+                if (!await commitBeforeLeavingSelection(-1)) return;
+                const result = await tablePropertiesRequest({ action: 'format', table: tableName, field: activeColumnName, format });
+                tableDef.structure = result.structure;
+                databasePromise = null;
+                renderTable(); updateCellCursor(); syncDatasheetFormattingRibbon();
+            },
             tableName,
             openTableEvent: async event => { if (await commitBeforeLeavingSelection(-1)) await showTableEventDialog({ table: tableName, event }); },
             setupTableProperties: async (tab = 'general') => {

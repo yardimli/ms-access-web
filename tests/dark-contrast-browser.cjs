@@ -32,6 +32,21 @@ const assert = require('node:assert/strict');
         const normal = await check('.validation-menu strong, .validation-menu em');
         await page.locator('.validation-menu-item').first().hover();
         await check('.validation-menu strong, .validation-menu em');
+        await page.evaluate(() => { closeValidationMenu(); activateRibbonTab('home'); });
+        for (const theme of ['light', 'dark']) {
+            await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);
+            for (const key of ['font', 'more', 'selection', 'size']) {
+                await page.evaluate(key => openHomeMenu(document.querySelector(`[data-home-menu="${key}"]`), key), key);
+                await check('.home-menu .home-menu-item:not(:disabled):not(.disabled)');
+                const first = page.locator('.home-menu .home-menu-item:not(:disabled):not(.disabled)').first();
+                await first.hover();
+                await check('.home-menu .home-menu-item:not(:disabled):not(.disabled)');
+                await first.focus();
+                await check('.home-menu .home-menu-item:not(:disabled):not(.disabled)');
+                await page.evaluate(() => closeCreateMenu());
+            }
+        }
+        await page.evaluate(() => { activateRibbonTab('fields'); openValidationMenu(document.querySelector('[data-command="validation"]')); });
         await page.locator('.validation-menu-item').first().focus();
         await check('.validation-menu strong, .validation-menu em');
         if (process.env.ACACIA_CONTRAST_SCREENSHOT) await page.screenshot({ path: process.env.ACACIA_CONTRAST_SCREENSHOT });

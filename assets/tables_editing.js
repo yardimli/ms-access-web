@@ -17,7 +17,7 @@ document.addEventListener('click', event => {
 });
 
 function positionActiveCellEditor() {
-    if (!activeCellEditor) {
+    if (!activeCellEditor || activeCellEditor.htmlMode) {
         return;
     }
 
@@ -256,6 +256,7 @@ function closeActiveCellEditor(commit = true) {
     activeCellEditor.maskEditor?.destroy();
     editor.remove();
     activeCellEditor = null;
+    syncDatasheetFormattingRibbon();
     onClose?.();
     return true;
 }
@@ -314,7 +315,7 @@ function enableEditableCells(container, rows, options = {}) {
             } catch (error) { await showValidationDialog(error.message); }
             return true;
         }
-        if (isLargeTextColumn(columnDef)) {
+        if (isLargeTextColumn(columnDef) && !isHtmlTextColumn(columnDef.acaciadbType || columnDef.type)) {
             const label = columnDef.label || columnDef.friendlyName || columnDef.name || column;
             const editValue = isInsertRow || originalValue === '(New)' ? '' : String(originalValue ?? '');
             const htmlMode = isHtmlTextColumn(columnDef.acaciadbType || columnDef.type);
@@ -351,7 +352,7 @@ function enableEditableCells(container, rows, options = {}) {
             return true;
         }
 
-        const editor = document.createElement('div');
+        const editor = document.createElement(isHtmlTextColumn(type) ? 'dialog' : 'div');
         let input = document.createElement('input');
 
         editor.className = `cell-edit-control ${isDateColumn(type) ? 'date-editor' : ''} ${isHtmlTextColumn(type) ? 'html-text-control' : ''}`;
@@ -360,21 +361,7 @@ function enableEditableCells(container, rows, options = {}) {
             input.className = 'cell-edit-input html-text-editor';
             input.contentEditable = 'true';
             input.innerHTML = sanitizeHtmlText(isInsertRow || originalValue === '(New)' ? '' : originalValue);
-            const toolbar = document.createElement('div');
-            toolbar.className = 'html-editor-toolbar';
-            toolbar.innerHTML = `
-                <button type="button" data-html-command="bold" title="Bold"><i class="fas fa-bold"></i></button>
-                <button type="button" data-html-command="italic" title="Italic"><i class="fas fa-italic"></i></button>
-                <button type="button" data-html-command="underline" title="Underline"><i class="fas fa-underline"></i></button>
-            `;
-            toolbar.addEventListener('mousedown', toolbarEvent => toolbarEvent.preventDefault());
-            toolbar.addEventListener('click', toolbarEvent => {
-                const button = toolbarEvent.target.closest('[data-html-command]');
-                if (!button) return;
-                document.execCommand(button.dataset.htmlCommand, false, null);
-                input.focus();
-            });
-            editor.appendChild(toolbar);
+            configureHtmlEditorDialog(editor, input, columnDef.label || column);
         } else if (columnDef.lookup?.mode === 'single') {
             const current = isInsertRow || originalValue === '(New)' ? '' : String(originalValue ?? '');
             input = createSingleLookupInput(columnDef.lookup, current, editor);
@@ -408,6 +395,7 @@ function enableEditableCells(container, rows, options = {}) {
             }
         }
         editor.appendChild(input);
+        if (isHtmlTextColumn(type)) editor.appendChild(editor.querySelector('.dialog-actions'));
         const maskEditor = attachInputMaskEditor(input, columnDef);
 
         cell.classList.add('editing-cell');
@@ -436,6 +424,8 @@ function enableEditableCells(container, rows, options = {}) {
             lookupMode: columnDef.lookup?.mode || ''
         };
         positionActiveCellEditor();
+        if (isHtmlTextColumn(type)) showMovableModal(editor);
+        syncDatasheetFormattingRibbon();
 
         input.focus();
         input.select?.();

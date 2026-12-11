@@ -608,6 +608,7 @@ function fetch_table_payload(mysqli|SQLiteConnection $db, string $tableName, boo
             'columns' => $columns,
             'indexes' => fetch_table_indexes($db, $tableName),
             'tableProperties' => (array) (fetch_table_metadata($db, $tableName)['tableProperties'] ?? []),
+            'datasheetFormatting' => (array) (fetch_table_metadata($db, $tableName)['datasheetFormatting'] ?? []),
         ],
     ];
     $payload['structure']['subdatasheet'] = table_subdatasheet_config($db, $tableName, $payload['structure']['tableProperties']);

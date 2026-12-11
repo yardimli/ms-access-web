@@ -153,6 +153,8 @@ $brandAssetVersion = filemtime(__DIR__ . '/assets/acaciadb-icon.png');
     <script src="assets/app_views.js?v=<?= $appAssetVersion ?>"></script>
     <script src="assets/app_chat.js?v=<?= $appAssetVersion ?>"></script>
     <script src="assets/app_events.js?v=<?= $appAssetVersion ?>"></script>
+    <script src="assets/datasheet_formatting.js?v=<?= filemtime(__DIR__ . '/assets/datasheet_formatting.js') ?>"></script>
+    <script src="assets/html_editor.js?v=<?= filemtime(__DIR__ . '/assets/html_editor.js') ?>"></script>
     <script src="assets/theme.js?v=<?= $themeAssetVersion ?>"></script>
 </body>
 </html>

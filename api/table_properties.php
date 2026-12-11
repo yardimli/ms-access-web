@@ -10,6 +10,31 @@ try {
     [$columns, $key] = fetch_table_columns($db, $table);
     $action = $request['action'] ?? 'describe';
     $metadata = fetch_table_metadata($db, $table);
+    if ($action === 'format') {
+        $patch = $request['format'] ?? [];
+        if (!is_array($patch) || !$patch) throw new RuntimeException('No formatting changes supplied.');
+        foreach ($patch as $name => $value) {
+            $valid = match ($name) {
+                'font' => is_string($value) && preg_match('/^[\p{L}\p{N} ()_-]{1,80}$/u', $value),
+                'size' => is_int($value) && $value >= 6 && $value <= 96,
+                'bold', 'italic', 'underline' => is_bool($value),
+                'color', 'fill' => is_string($value) && ($value === '' || preg_match('/^#[0-9a-f]{6}$/i', $value)),
+                'gridlines' => in_array($value, ['both', 'horizontal', 'vertical', 'none'], true),
+                'textAlign' => in_array($value, ['General', 'Left', 'Center', 'Right'], true),
+                default => false
+            };
+            if (!$valid) throw new RuntimeException('Invalid formatting property: ' . $name);
+        }
+        if (isset($patch['textAlign'])) {
+            $field = (string) ($request['field'] ?? '');
+            if (!in_array($field, array_column($columns, 'name'), true)) throw new RuntimeException('Field was not found.');
+            $metadata['columns'][$field]['textAlign'] = $patch['textAlign'];
+            unset($patch['textAlign']);
+        }
+        $metadata['datasheetFormatting'] = array_replace($metadata['datasheetFormatting'] ?? [], $patch);
+        save_table_metadata($db, $table, $metadata);
+        json_response(['ok' => true, 'structure' => fetch_table_payload($db, $table, false)['structure']]); exit;
+    }
     $properties = $request['properties'] ?? ($metadata['tableProperties'] ?? []);
     if (!is_array($properties)) throw new RuntimeException('Invalid table properties.');
     if ($action === 'describe') {

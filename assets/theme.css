@@ -9,6 +9,12 @@
     --acacia-muted: #59636e;
     --acacia-accent: #a92f35;
     --acacia-selection: #f3c5ca;
+    --acacia-hover: #d8e9f8;
+    --acacia-disabled: #717171;
+    --acacia-accent-text: #9d2d33;
+    --acacia-link: #2563a6;
+    --acacia-error-text: #9b2027;
+    --acacia-error-bg: #fff0f0;
 }
 
 html[data-theme="dark"] {
@@ -22,6 +28,12 @@ html[data-theme="dark"] {
     --acacia-muted: #aeb6bf;
     --acacia-accent: #c54c55;
     --acacia-selection: #67383d;
+    --acacia-hover: #34485a;
+    --acacia-disabled: #aeb6bf;
+    --acacia-accent-text: #ff9ca4;
+    --acacia-link: #8fc5ff;
+    --acacia-error-text: #ffb4ab;
+    --acacia-error-bg: #46282b;
 }
 
 .app-brand-icon {

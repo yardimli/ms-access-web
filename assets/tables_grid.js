@@ -89,7 +89,7 @@ function isLargeTextColumn(column = {}) {
 function sanitizeHtmlText(value) {
     const template = document.createElement('template');
     template.innerHTML = String(value ?? '');
-    const allowedTags = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'BR', 'P', 'DIV', 'SPAN', 'UL', 'OL', 'LI']);
+    const allowedTags = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'BR', 'P', 'DIV', 'SPAN', 'FONT', 'UL', 'OL', 'LI', 'BLOCKQUOTE']);
     const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_ELEMENT);
     const nodes = [];
     while (walker.nextNode()) {
@@ -100,7 +100,21 @@ function sanitizeHtmlText(value) {
             node.replaceWith(document.createTextNode(node.textContent || ''));
             return;
         }
+        const styles = {};
+        const rules = {
+            color: /^(#[0-9a-f]{3,8}|rgba?\([\d., %]+\)|[a-z]+)$/i,
+            backgroundColor: /^(#[0-9a-f]{3,8}|rgba?\([\d., %]+\)|[a-z]+)$/i,
+            fontFamily: /^[a-z0-9 ,"'-]{1,120}$/i,
+            fontSize: /^(\d{1,2}(\.\d+)?(px|pt)|xx?-small|small|medium|large|x{1,3}-large)$/,
+            fontWeight: /^(normal|bold|[1-9]00)$/,
+            fontStyle: /^(normal|italic)$/,
+            textDecorationLine: /^(none|underline|line-through)$/,
+            textAlign: /^(left|center|right|justify)$/,
+            marginLeft: /^\d{1,3}(px|em)$/
+        };
+        Object.entries(rules).forEach(([key, pattern]) => { if (pattern.test(node.style[key])) styles[key] = node.style[key]; });
         [...node.attributes].forEach(attribute => node.removeAttribute(attribute.name));
+        Object.assign(node.style, styles);
     });
     return template.innerHTML;
 }

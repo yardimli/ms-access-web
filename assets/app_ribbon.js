@@ -27,6 +27,7 @@ function ribbonIcon(name) {
         totals: 'fas fa-sigma',
         spelling: 'fas fa-spell-check',
         bold: 'fas fa-bold',
+        'edit-html': 'fas fa-edit',
         italic: 'fas fa-italic',
         underline: 'fas fa-underline',
         'font-color': 'fas fa-font',
@@ -489,7 +490,11 @@ function buildColorPalette() {
 }
 
 function buildHomeMenu(key) {
-    const items = homeDropdowns[key] || [];
+    let items = homeDropdowns[key] || [];
+    if (isTableDatasheetView(currentView) && ['font', 'size', 'gridlines'].includes(key)) {
+        const format = { ...datasheetFormatDefaults, ...window.acaciadbActiveTableController?.getFormatting?.() };
+        items = items.map(item => ({ ...item, active: key === 'font' ? item.label.replace(/ \((?:Detail|Header)\)$/, '') === format.font : key === 'size' ? Number(item.label) === format.size : item.label.split(': ').pop().toLowerCase() === format.gridlines }));
+    }
     if (items.some(item => item.colorGrid)) {
         return buildColorPalette();
     }
@@ -619,17 +624,13 @@ function textFormattingGroup() {
                     <div class="home-format-row">
                         ${homeSelect('Calibri (Detail)', 'font', 206)}
                         ${homeSelect('11', 'size', 88)}
-                        ${homeIconButton('bullets', { title: 'Bullets' })}
-                        ${homeIconButton('numbered-list', { title: 'Numbering' })}
-                        ${homeIconButton('indent', { title: 'Increase Indent' })}
-                        ${homeIconButton('outdent', { title: 'Decrease Indent' })}
+                        ${homeIconButton('edit-html', { title: 'Edit HTML field' })}
                     </div>
                     <div class="home-format-row">
                         ${homeIconButton('bold', { title: 'Bold' })}
                         ${homeIconButton('italic', { title: 'Italic' })}
                         ${homeIconButton('underline', { title: 'Underline' })}
                         ${homeIconButton('font-color', { title: 'Font Color', caret: true, menu: 'color' })}
-                        ${homeIconButton('text-highlight', { title: 'Text Highlight' })}
                         ${homeIconButton('fill-color', { title: 'Fill Color', caret: true, menu: 'color' })}
                         ${homeIconButton('align-left', { title: 'Align Left' })}
                         ${homeIconButton('align-center', { title: 'Align Center' })}
