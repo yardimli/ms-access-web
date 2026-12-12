@@ -10,6 +10,7 @@ function table_management_state(mysqli|SQLiteConnection $db, string $table): arr
         'autoColumn' => '', 'nextAutoIncrement' => '', 'engines' => []];
     if ($db instanceof SQLiteConnection) {
         foreach ($db->pdo->query('PRAGMA index_list(' . db_identifier($table) . ')') as $index) {
+            if ($index['origin'] === 'pk') continue; // PRIMARY is listed separately.
             $parts = [];
             foreach ($db->pdo->query('PRAGMA index_xinfo(' . db_identifier($index['name']) . ')') as $part) {
                 if (!$part['key']) continue;
@@ -18,9 +19,15 @@ function table_management_state(mysqli|SQLiteConnection $db, string $table): arr
             $state['indexes'][] = ['name' => $index['name'], 'type' => $index['unique'] ? 'UNIQUE' : 'INDEX',
                 'columns' => $parts, 'readOnly' => $index['origin'] !== 'c' || $index['partial'] || in_array(null, array_column($parts, 'name'), true)];
         }
-        $primary = array_values(array_filter($columns, fn ($c) => $c['primaryKey']));
+        $primary = [];
+        foreach ($db->pdo->query('PRAGMA table_info(' . db_identifier($table) . ')') as $field) {
+            if ($field['pk']) $primary[$field['pk']] = $field;
+        }
+        ksort($primary);
+        $primary = array_values($primary);
         if ($primary) $state['indexes'][] = ['name' => 'PRIMARY', 'type' => 'PRIMARY', 'columns' => array_map(fn ($c) => ['name' => $c['name'], 'prefix' => '', 'direction' => 'ASC'], $primary)];
         $sql = $db->pdo->query('SELECT sql FROM sqlite_master WHERE name = ' . $db->pdo->quote($table))->fetchColumn();
+        $state['foreignKeys'] = $db->foreignKeys($table, $sql ?: '');
         if (stripos($sql ?: '', 'AUTOINCREMENT') !== false && count($primary) === 1) {
             $state['autoColumn'] = $primary[0]['name'];
             $seq = $db->pdo->query('SELECT seq FROM sqlite_sequence WHERE name = ' . $db->pdo->quote($table))->fetchColumn();
@@ -123,13 +130,14 @@ function apply_table_management(mysqli|SQLiteConnection $db, string $table, arra
             $db->query('ALTER TABLE ' . $id . ' ' . implode(', ', array_filter([$drop, $add])));
         }
     } elseif ($action === 'saveForeignKey' || $action === 'deleteForeignKey') {
-        if ($sqlite) throw new RuntimeException('Foreign-key alteration is available for MySQL/MariaDB connections.');
+        $add = '';
         $old = (string) ($request['originalName'] ?? '');
         $existing = array_column($state['foreignKeys'], null, 'name');
         if ($old !== '' && (!isset($existing[$old]) || !empty($existing[$old]['readOnly']))) throw new RuntimeException('This foreign key cannot be edited here.');
         $parts = $old !== '' ? ['DROP FOREIGN KEY ' . db_identifier($old)] : [];
         if ($action === 'saveForeignKey') {
             $name = validate_field_name((string) ($request['name'] ?? ''));
+            if ($name !== $old && isset($existing[$name])) throw new RuntimeException('That foreign key name already exists.');
             $target = resolve_table_name($db, (string) ($request['referenceTable'] ?? ''));
             if (!$target) throw new RuntimeException('Referenced table was not found.');
             [$targetColumns] = fetch_table_columns($db, $target);
@@ -138,13 +146,17 @@ function apply_table_management(mysqli|SQLiteConnection $db, string $table, arra
                 if (!in_array($column['name'], array_column($state['columns'], 'name'), true) || !in_array($column['reference'], array_column($targetColumns, 'name'), true)) throw new RuntimeException('Invalid foreign-key columns.');
                 $local[] = db_identifier($column['name']); $remote[] = db_identifier($column['reference']);
             }
-            if (!$local || count(array_unique($local)) !== count($local)) throw new RuntimeException('Choose distinct foreign-key columns.');
+            if (!$local || count(array_unique($local)) !== count($local) || count(array_unique($remote)) !== count($remote)) throw new RuntimeException('Choose distinct foreign-key columns.');
             $update = (string) ($request['onUpdate'] ?? 'RESTRICT'); $delete = (string) ($request['onDelete'] ?? 'RESTRICT');
-            foreach ([$update, $delete] as $rule) if (!in_array($rule, ['RESTRICT', 'CASCADE', 'SET NULL', 'NO ACTION'], true)) throw new RuntimeException('Invalid cascade action.');
-            $parts[] = 'ADD CONSTRAINT ' . db_identifier($name) . ' FOREIGN KEY (' . implode(',', $local) . ') REFERENCES ' . db_identifier($target) . ' (' . implode(',', $remote) . ') ON UPDATE ' . $update . ' ON DELETE ' . $delete;
+            $rules = ['RESTRICT', 'CASCADE', 'SET NULL', 'NO ACTION'];
+            if ($sqlite) $rules[] = 'SET DEFAULT';
+            foreach ([$update, $delete] as $rule) if (!in_array($rule, $rules, true)) throw new RuntimeException('Invalid cascade action.');
+            $add = 'CONSTRAINT ' . db_identifier($name) . ' FOREIGN KEY (' . implode(',', $local) . ') REFERENCES ' . db_identifier($target) . ' (' . implode(',', $remote) . ') ON UPDATE ' . $update . ' ON DELETE ' . $delete;
+            $parts[] = 'ADD ' . $add;
         }
         if (!$parts) throw new RuntimeException('Choose a foreign key.');
-        $db->query('ALTER TABLE ' . $id . ' ' . implode(', ', $parts));
+        if ($sqlite) $db->changeForeignKey($table, $existing[$old] ?? null, $add);
+        else $db->query('ALTER TABLE ' . $id . ' ' . implode(', ', $parts));
     } elseif ($action === 'configureAutoIncrement') {
         $column = (string) ($request['column'] ?? '');
         $enabled = filter_var($request['enabled'] ?? false, FILTER_VALIDATE_BOOL);

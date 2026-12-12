@@ -428,10 +428,6 @@ select,
     outline: 0;
 }
 
-.home-text-group {
-    min-width: 520px;
-}
-
 .home-format-panel {
     display: grid;
     gap: 4px;

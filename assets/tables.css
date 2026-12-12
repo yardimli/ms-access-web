@@ -151,7 +151,7 @@
     display: grid;
     width: 238px;
     min-width: 0;
-    gap: 4px;
+    gap: 2px;
 }
 
 .fields-format-controls label {
@@ -953,6 +953,12 @@ html [data-table-host][data-gridlines="none"] .acaciadb-grid td,
 html [data-table-host][data-gridlines="horizontal"] .acaciadb-grid td {
     border-left-color: transparent !important; border-right-color: transparent !important;
 }
+html [data-table-host] .acaciadb-grid tbody tr:nth-child(even):not(.active-row):not(.selected):not(.editing) td[data-column]:not(.selected-cell) {
+    background-color: var(--datasheet-alternate, var(--acacia-bg)) !important;
+}
+html [data-table-host][data-gridlines="both"] .acaciadb-grid td { border-color: var(--datasheet-grid) !important; }
+html [data-table-host][data-gridlines="horizontal"] .acaciadb-grid td { border-top-color: var(--datasheet-grid) !important; border-bottom-color: var(--datasheet-grid) !important; }
+html [data-table-host][data-gridlines="vertical"] .acaciadb-grid td { border-left-color: var(--datasheet-grid) !important; border-right-color: var(--datasheet-grid) !important; }
 .html-editor-dialog.acaciadb-dialog {
     width: min(850px, calc(100vw - 32px)); height: min(600px, calc(100vh - 32px));
     max-width: none; padding: 0; flex-direction: column;
@@ -974,6 +980,39 @@ html [data-table-host][data-gridlines="horizontal"] .acaciadb-grid td {
 .html-text-editor ul, .acaciadb-grid td ul { list-style: disc; padding-left: 1.5em; }
 .html-text-editor ol, .acaciadb-grid td ol { list-style: decimal; padding-left: 1.5em; }
 .html-text-editor blockquote, .acaciadb-grid td blockquote { margin-left: 2em; }
+
+.datasheet-tools-dialog.acaciadb-dialog { width: min(760px, calc(100vw - 24px)); }
+.datasheet-tools-dialog .acaciadb-dialog-body { display: grid; gap: 10px; max-height: 65vh; overflow: auto; }
+.datasheet-tools-dialog label { display: flex; gap: 8px; align-items: center; }
+.datasheet-tools-dialog label textarea { flex: 1; }
+.datasheet-tools-dialog [data-build-filter] { justify-self: start; padding: 6px 10px; border: 1px solid var(--acacia-border); background: var(--acacia-surface-2); color: var(--acacia-text); }
+.datasheet-criteria-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 6px; }
+.datasheet-tools-dialog.sorting-dialog { width: min(390px, calc(100vw - 24px)); }
+.sorting-dialog .acaciadb-dialog-body { padding: 10px 12px 0; max-height: 55vh; }
+.sorting-dialog [data-levels] { display: grid; gap: 4px; }
+.datasheet-sort-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) 32px 32px; gap: 5px; align-items: center; }
+.datasheet-sort-row span { text-align: right; }
+.sorting-dialog .acaciadb-dialog-body button {
+    height: 30px; border: 1px solid var(--acacia-border); border-radius: 2px;
+    background: var(--acacia-surface-2); color: var(--acacia-text);
+}
+.sorting-dialog .acaciadb-dialog-body button:hover { background: var(--acacia-hover); }
+.sorting-dialog [data-sort-order] i { color: var(--acacia-link); }
+.sorting-dialog [data-delete-sort] i { color: var(--acacia-error-text); }
+.sorting-dialog .dialog-actions button { flex: 1; min-width: 0; }
+.sorting-dialog [data-tool-status]:empty { min-height: 10px; }
+.column-sort[data-sort-column].active {
+    display: flex; justify-content: center; align-items: center; gap: 3px;
+    direction: ltr; width: 30px; color: #1f5f99;
+}
+.column-sort[data-sort-column] small { font-size: 11px; font-weight: 600; }
+.column-title:has(+ .column-sort.active) { padding-right: 12px; }
+html[data-theme="dark"] .column-sort[data-sort-column].active :is(i, small) { color: var(--acacia-link); }
+.datasheet-column-options > div { display: grid; grid-template-columns: 1fr auto auto 140px; gap: 12px; align-items: center; padding: 5px; }
+.datasheet-column-options input[type="number"] { width: 70px; }
+.datasheet-tools-dialog [data-tool-status] { min-height: 24px; margin: 0; padding: 2px 16px; color: var(--acacia-muted); }
+.frozen-column { box-shadow: 1px 0 var(--acacia-border); background: var(--acacia-bg); }
+.date-editor { min-width: 240px; }
 
 .column-history-dialog {
     width: min(610px, calc(100vw - 28px));
@@ -1119,7 +1158,21 @@ dialog {
 }
 
 .schema-management-dialog { width: min(800px, calc(100vw - 32px)); }
-.schema-management-dialog [data-editor] { display: grid; gap: 12px; }
+.schema-management-dialog form { display: flex; flex-direction: column; max-height: 90vh; }
+.schema-management-dialog .acaciadb-dialog-body { overflow: auto; padding: 12px 14px; }
+.schema-management-dialog [data-editor] { display: grid; gap: 8px; min-width: 0; }
+.schema-management-dialog .schema-list { display: grid; gap: 4px; font-weight: 600; }
+.schema-management-dialog select[name=existing] { height: auto; padding: 0; overflow-y: auto; font-weight: 400; }
+.schema-management-dialog select[name=existing] option { padding: 3px 7px; }
+.schema-management-dialog [data-new] { margin-right: auto; }
+.schema-management-dialog [data-editor] button {
+    background: var(--acacia-surface-2); border: 1px solid var(--acacia-border);
+    color: var(--acacia-text); padding: 3px 9px; border-radius: 2px; justify-self: start;
+}
+.schema-management-dialog [data-editor] button:hover { background: var(--acacia-hover); }
+.schema-management-dialog [data-error] { min-height: 1.4em; }
+.schema-management-dialog .schema-parts { table-layout: fixed; }
+.schema-management-dialog .schema-parts th:last-child { width: 84px; }
 .schema-management-dialog .dialog-field { grid-template-columns: 150px minmax(0, 1fr); }
 .schema-management-dialog .schema-parts { width: 100%; text-align: left; }
 .schema-management-dialog .schema-parts input,
@@ -1976,8 +2029,6 @@ dialog {
 #ribbon::-webkit-scrollbar { display: none; }
 #ribbon > div { min-width: max-content; }
 #ribbon.ribbon-dragging, #ribbon.ribbon-dragging * { cursor: grabbing !important; user-select: none; }
-.table-home-ribbon .home-group { padding-bottom: 22px; }
-.table-home-ribbon .home-group::after { content: attr(data-label); position: absolute; bottom: 3px; left: 0; right: 0; text-align: center; font-size: 11px; pointer-events: none; }
 .table-home-ribbon button:disabled { color: #a1a1a1; cursor: default; }
 .table-home-ribbon button:disabled i { color: #aaa; }
 .table-home-ribbon .home-select:disabled { background: transparent; border-color: #ccc; }
@@ -2037,6 +2088,22 @@ dialog {
 @media (max-width: 560px) { .table-event-dialog .table-ai-actions { align-items: flex-start; flex-direction: column; gap: 8px; } }
 .table-properties-ribbon .compact-ribbon-stack > button { width: 185px; max-width: none; }
 .attachment-cell { white-space: nowrap; }
+button.attachment-cell { color: var(--acacia-link); text-decoration: underline; cursor: pointer; }
+.attachment-dialog { width: min(560px, 94vw); }
+.attachment-dialog .acaciadb-dialog-body,
+.attachment-dialog fieldset:not([hidden]) { display: grid; gap: 10px; min-width: 0; }
+.attachment-dialog label { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 8px; align-items: center; }
+.attachment-dialog .acaciadb-dialog-body button {
+    background: var(--acacia-surface-2);
+    color: var(--acacia-text);
+    border: 1px solid var(--acacia-border);
+    border-radius: 3px;
+}
+.attachment-dialog .acaciadb-dialog-body button:hover { background: var(--acacia-hover); }
+.attachment-dialog [data-folders] { max-height: 180px; overflow: auto; }
+.attachment-dialog [data-folders] button { display: block; width: 100%; text-align: left; overflow-wrap: anywhere; }
+.attachment-dialog small { color: var(--acacia-muted); font-size: 12px; }
+.attachment-dialog [data-error] { min-height: 1.4em; overflow-wrap: anywhere; }
 .subdatasheet-toggle { padding: 0 4px; font-weight: bold; }
 .subdatasheet-row > td { padding: 8px 20px !important; height: auto !important; }
 .subdatasheet-scroll { overflow: auto; }

@@ -152,7 +152,58 @@ final class SQLiteConnection
         foreach ($indexes as $index) $this->pdo->exec($index);
     }
 
-    private function rebuild(string $table, array $modifications, ?array $primary): void
+    // PRAGMA supplies ordered column pairs but omits constraint names. Only map a
+    // declaration back to its SQL when its local fields and target match uniquely.
+    public function foreignKeys(string $table, string $sql): array
+    {
+        $keys = [];
+        foreach ($this->pdo->query('PRAGMA foreign_key_list(' . self::identifier($table) . ')') as $row) {
+            $id = $row['id'];
+            $keys[$id] ??= ['name' => 'FK ' . ($id + 1), 'table' => $row['table'], 'columns' => [],
+                'onUpdate' => $row['on_update'], 'onDelete' => $row['on_delete'], 'readOnly' => true];
+            $reference = $row['to'];
+            if ($reference === null) {
+                foreach ($this->pdo->query('PRAGMA table_info(' . self::identifier($row['table']) . ')') as $field) {
+                    if ($field['pk'] == $row['seq'] + 1) $reference = $field['name'];
+                }
+            }
+            $keys[$id]['columns'][] = ['name' => $row['from'], 'reference' => $reference];
+        }
+        if (!$keys) return [];
+        $start = strpos($sql, '(') + 1;
+        $definitions = self::parts(substr($sql, $start, strrpos($sql, ')') - $start));
+        $ident = self::IDENT;
+        $constraint = '(?:CONSTRAINT\s+(?<key>' . $ident . ')\s+)?';
+        $target = 'REFERENCES\s+(?<target>' . $ident . ')(?:\s*\([^()]*\))?(?:\s+ON\s+(?:UPDATE|DELETE)\s+(?:RESTRICT|CASCADE|SET\s+NULL|SET\s+DEFAULT|NO\s+ACTION))*$';
+        foreach ($definitions as $position => $definition) {
+            $keep = '';
+            if (preg_match('/^' . $constraint . 'FOREIGN\s+KEY\s*\(([^()]*)\)\s*' . $target . '/i', $definition, $match)) {
+                $local = array_map([self::class, 'unquote'], self::parts($match[2]));
+            } elseif (preg_match('/^((' . $ident . ')(?:\s+[\w()]+)*?)\s+' . $constraint . $target . '/i', $definition, $match)) {
+                $keep = $match[1];
+                $local = [self::unquote($match[2])];
+            } else continue;
+            $matches = array_keys(array_filter($keys, fn($key) => $key['table'] === self::unquote($match['target'])
+                && array_column($key['columns'], 'name') === $local));
+            if (count($matches) !== 1) continue;
+            $id = $matches[0];
+            if ($match['key'] !== '') $keys[$id]['name'] = self::unquote($match['key']);
+            $keys[$id]['readOnly'] = false;
+            $keys[$id]['position'] = $position;
+            $keys[$id]['keep'] = $keep;
+        }
+        $counts = array_count_values(array_column($keys, 'name'));
+        foreach ($keys as $id => $key) if ($counts[$key['name']] > 1) $keys[$id]['readOnly'] = true;
+        return array_values($keys);
+    }
+
+    public function changeForeignKey(string $table, ?array $old, string $add): void
+    {
+        $this->rebuild($table, [], null, ['old' => $old, 'add' => $add]);
+        $this->invalidateCatalog();
+    }
+
+    private function rebuild(string $table, array $modifications, ?array $primary, ?array $foreign = null): void
     {
         $quoted = self::identifier($table);
         $stmt = $this->pdo->prepare("SELECT sql, 'main' AS origin FROM main.sqlite_master WHERE type='table' AND name=? UNION ALL SELECT sql, 'temp' AS origin FROM temp.sqlite_master WHERE type='table' AND name=?");
@@ -190,6 +241,24 @@ final class SQLiteConnection
         }
         unset($definition);
         if ($primary) $definitions[] = 'PRIMARY KEY (' . implode(', ', array_map([self::class, 'identifier'], $primary)) . ')';
+        if ($foreign !== null) {
+            $old = $foreign['old'];
+            if ($old) $definitions[$old['position']] = $old['keep'];
+            if ($foreign['add'] !== '') $definitions[] = $foreign['add'];
+            // Copy all stored fields, including untyped columns, excluding generated ones.
+            $names = [];
+            foreach ($this->pdo->query("PRAGMA $origin.table_xinfo($quoted)") as $field) {
+                if (!$field['hidden']) $names[] = self::identifier($field['name']);
+            }
+            if (!preg_match('/\bWITHOUT\s+ROWID\b/i', $suffix)) {
+                // A rebuild must preserve sparse row IDs used by existing records.
+                $occupied = array_map('strtolower', $names);
+                foreach (['"rowid"', '"_rowid_"', '"oid"'] as $alias) {
+                    if (!in_array($alias, $occupied, true)) { $names[] = $alias; break; }
+                }
+            }
+            $select = $names;
+        }
         $objects = $this->pdo->query("SELECT sql FROM $origin.sqlite_master WHERE tbl_name=" . $this->pdo->quote($table) . " AND type IN ('index','trigger') AND sql IS NOT NULL")->fetchAll();
         $temp = '__acacia_rebuild_' . bin2hex(random_bytes(6));
         $ownsTransaction = !$this->pdo->inTransaction();

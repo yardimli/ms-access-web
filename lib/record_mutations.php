@@ -7,9 +7,9 @@ function normalize_record_value(mixed $value, array $column): mixed
 {
     $type = $column['type'] ?? 'Short Text';
     if ($type === 'Attachment') {
-        $bundle = normalize_attachments($value);
-        if ($bundle === '' && !empty($column['required'])) throw new RuntimeException(($column['label'] ?? $column['name']) . ' requires an attachment.');
-        return $bundle;
+        $link = normalize_attachments($value);
+        if ($link === '' && !empty($column['required'])) throw new RuntimeException(($column['label'] ?? $column['name']) . ' requires an attachment.');
+        return $link;
     }
     $value = enforce_input_mask($value, $column);
     $text = !empty($column['inputMask']) ? (string) ($value ?? '') : trim((string) ($value ?? ''));
@@ -52,13 +52,15 @@ function normalize_record_value(mixed $value, array $column): mixed
             if (!$date || $date->format($format) !== $text) throw new RuntimeException('Enter a valid calendar date.');
             $text = $date->format('Y-m-d');
         }
-        if (preg_match('/^TIME\b/i', $column['mysqlType'] ?? '') && preg_match('/^\d{2}:\d{2}(?::\d{2})?$/', $text)) return strlen($text) === 5 ? $text . ':00' : $text;
-        $timestamp = strtotime($text);
-        if ($timestamp === false) {
-            throw new RuntimeException(($column['label'] ?? $column['name']) . ' must contain a valid date.');
+        if (preg_match('/^TIME\b/i', $column['mysqlType'] ?? '')) {
+            if (!preg_match('/^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d)(\.\d{1,6})?)?$/', $text)) throw new RuntimeException('Enter a valid time (HH:MM:SS).');
+            return strlen($text) === 5 ? $text . ':00' : $text;
         }
-
-        return date('Y-m-d H:i:s', $timestamp);
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:[ T]([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d)(\.\d{1,6})?)?)?$/', $text, $date)
+            || !checkdate((int) $date[2], (int) $date[3], (int) $date[1])) throw new RuntimeException('Enter a valid calendar date and time.');
+        $day = $date[1] . '-' . $date[2] . '-' . $date[3];
+        if (strtoupper($column['mysqlType'] ?? '') === 'DATE') return $day;
+        return $day . ' ' . ($date[4] ?? '00') . ':' . ($date[5] ?? '00') . ':' . ($date[6] ?? '00') . ($date[7] ?? '');
     }
 
     return $text;

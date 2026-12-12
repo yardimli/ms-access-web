@@ -53,23 +53,11 @@ function enforce_input_mask(mixed $value, array $column): mixed
     return $canonical ?? $result[($temporal || ($column['inputMaskStoreSymbols'] ?? true)) ? 0 : 1];
 }
 
-/** Attachments are portable JSON bundles in a LONGTEXT column; filenames are never paths. */
+require_once __DIR__ . '/attachment_store.php';
+
 function normalize_attachments(mixed $value): string
 {
     if ($value === null || $value === '') return '';
-    if (strlen((string) $value) > 15000000) throw new RuntimeException('Attachments may total at most 10 MB per record field.');
-    $files = json_decode((string) $value, true);
-    if (!is_array($files) || !array_is_list($files) || count($files) > 20) throw new RuntimeException('Use the Attachments dialog to add up to 20 files.');
-    $total = 0; $clean = [];
-    foreach ($files as $file) {
-        if (!is_array($file)) throw new RuntimeException('Invalid attachment.');
-        $name = (string) ($file['name'] ?? '');
-        if ($name === '' || strlen($name) > 255 || preg_match('/[\x00-\x1f\/\\\\]/', $name)) throw new RuntimeException('Invalid attachment filename.');
-        $data = base64_decode((string) ($file['data'] ?? ''), true);
-        if ($data === false || strlen($data) > 5 * 1024 * 1024) throw new RuntimeException('Each attachment must be at most 5 MB.');
-        $total += strlen($data);
-        if ($total > 10 * 1024 * 1024) throw new RuntimeException('Attachments may total at most 10 MB per record field.');
-        $clean[] = ['name' => $name, 'size' => strlen($data), 'data' => base64_encode($data)];
-    }
-    return $clean ? json_encode($clean, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) : '';
+    attachment_manifest((string)$value);
+    return (string)$value;
 }

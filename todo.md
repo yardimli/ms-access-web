@@ -1,6 +1,33 @@
 # AcaciaDB product roadmap
 
-Last reviewed: 2026-12-11 (AI-first dialogs and stable table properties layout)
+Last reviewed: 2026-12-12 (table design/datasheet implementation and ribbon audit)
+
+## Shared ribbon layout — 2026-12-12
+
+- [x] Removed the Macro group from Database Tools and Macros & Code from Create.
+
+- [x] Size Text Formatting to its controls. Show each group's caption below its controls on all tabs and start another column after three commands.
+
+## Table feature audit — 2026-12-12
+
+- Working areas: table/field design and indexes; defaults/calculations/lookups; field and table JavaScript validation; five JavaScript table events and bounded related-table reads; guided masks; attachments; Ctrl+click hyperlinks; HTML editor; table properties; read-only subdatasheets; filtering/search/replacement; saved appearance, hiding/freezing/dimensions; strict date/time editing; server-side multi-column sorting. See the delivery sections below for limits.
+- Intentionally removed/deferred: Named Macro, Object Dependencies, OLE/OLE editor, Date/Time Extended and random/GUID AutoNumber. AutoNumber remains increment-only. The five table events were restored using JavaScript. Relationships is available in Database Tools.
+- Remaining Home placeholders: Paste/Paste Special/Paste Append, Cut/Copy/Format Painter; Refresh All, Home Save, Home New/Delete; Totals and Spelling; Go To and Select menus. Working row editing, row-menu copy/paste/delete and bottom navigation are separate from these unfinished ribbon bindings.
+- Remaining menu placeholders: More Outlook commands and its Subdatasheet submenu. Subdatasheet setup/expansion through Table Properties already works.
+- Remaining parity work: totals/aggregates; range/system-clipboard editing and complete undo/redo; Access-style header value-checkbox filtering; editable/query-backed subdatasheets; attachment previews/streaming; richer replacement targets and full Access expression compatibility. Existing application-level rules/events do not run for arbitrary external SQL writers.
+- Fields controls disabled for incompatible field types are contextual, not placeholders. Design intentionally disables the datasheet Home commands; Property Sheet, Indexes, Foreign Keys and View remain active.
+
+## Datasheet tools — 2026-12-11
+
+- [x] Home Filter opens a conditions builder with AND/OR, comparisons, contains/prefix and blank checks plus a bounded advanced expression. Selection filters use the current field/value. Toggle Filter preserves the expression. Clear filter in the Filter dialog removes it. Removed the Advanced dropdown and deferred its query commands. Filters and counts apply server-side across all pages and persist with table properties.
+- [x] Find / Ctrl+F searches the filtered table across pages, supports current/all fields, case matching and whole/start/partial matches, and selects the matching cell. Hidden matching columns are revealed. End-of-results is explicit; the next search restarts from the beginning.
+- [x] Replace / Ctrl+H supports editable plain-text fields, Replace Next and confirmed Replace All. Replacement uses normal record normalization, validation, events and history. All replacements roll back on failure; matching values are rechecked before writes. Replace All rejects more than 1000 matching cells before changing data. HTML is searchable as text but is not rewritten by Replace.
+- [x] More → Hide/Unhide/Freeze/Unfreeze persists column visibility and frozen order per table. The column dialog controls visibility, freezing, widths and row height; at least one column must remain visible. Frozen columns stay left while scrolling. Drag resizing also saves dimensions in metadata.
+- [x] More → Datasheet Formatting adds saved alternate-row and gridline colors alongside font, size, emphasis, foreground/background and gridline visibility. Automatic colors follow the theme; selected-cell/row visibility is preserved.
+- [x] Native DATE/TIME/DATETIME editors preserve local wall-clock values and seconds; client/server reject invalid calendar dates and clock times. DATE remains date-only, TIME remains time-only, and input-mask editing continues to work. No timezone conversion or Date/Time Extended type was introduced.
+- [x] Home → Sorting shows the active count and opens the ordered column editor. Header clicks append, reverse and remove levels with automatic renumbering. Sorting leaves column widths unchanged. Remove Sort clears all levels.
+- [x] SQLite/MySQL tests verify cross-page search, filtered sorting, atomic replacement/event rollback and date validation. Browser tests exercise real filter, sort, column, formatting, search/replace and date controls, including Replace All cancellation. Table properties, masks, Home ribbon and contrast regressions pass.
+- Details and current boundaries: `docs/datasheet-tools.md`.
 
 ## Input masks on existing records — 2026-12-11
 
@@ -74,7 +101,7 @@ Last reviewed: 2026-12-11 (AI-first dialogs and stable table properties layout)
 ## Table Home ribbon — 2026-12-11
 
 - [x] Home starts with a single-click View button that switches directly between Design and Datasheet, without a dropdown arrow or menu, and includes Text Formatting after Find. The separate Text Formatting tab is hidden while a table is open.
-- [x] Removed the table Design tab. Design uses the same Home groups with record, clipboard, sorting/filtering, finding and formatting controls disabled; Property Sheet and Indexes are visible and wired on Home only in Design.
+- [x] Removed the table Design tab. Design uses the same Home groups with record, clipboard, sorting/filtering, finding and formatting controls disabled; Property Sheet, Indexes and Foreign Keys are visible and wired on Home only in Design.
 - [x] Fields and Table tabs (including table events) are exclusive to Datasheet view. Field editing and primary-key commands remain available through the design grid/context menu.
 - [x] Browser tests cover the view-switch roundtrip, tab visibility, disabled controls, and relocated Property Sheet/Indexes. Existing event and table-property workflows pass after adapting to the new ribbon locations.
 - **Scope:** This relocates existing Home/Text Formatting controls; it does not implement previously placeholder formatting, filtering, or finding commands.
@@ -101,18 +128,18 @@ Last reviewed: 2026-12-11 (AI-first dialogs and stable table properties layout)
 ## Table design delivery — 2026-12-10
 
 - [x] Table Properties setup dialog in Design and Datasheet views, with General, Validation, Display, and Subdatasheet pages. Design edits remain staged until Save; Cancel leaves settings unchanged.
-- [x] Record validation rules and custom messages enforced by the record insert/update API. The bounded Access-style expression parser supports cross-field comparisons, arithmetic, boolean logic, NULL checks, Between/In/Like, ISO dates, and the functions listed in the dialog. It does not execute arbitrary SQL or JavaScript.
-- [x] Test Validation Rules scans all records in batches, ignoring the display filter, checks table rules, field JavaScript validation, and masks, and reports invalid records with cancellation and bounded result details.
+- [x] Record validation rules and custom messages are enforced by the record insert/update API. The original Access-style validation parser was superseded by strict boolean JavaScript validation; the bounded expression parser remains for display filters.
+- [x] Test Validation Rules scans all records in batches, ignoring the display filter, and checks table/field JavaScript validation. Masks are enforced on new or changed field values, not retroactively on existing records.
 - [x] Saved table Filter/Filter On Load and multi-field Order By/Order By On Load affect server-side reads and filtered pagination counts. An explicit datasheet sort overrides the default order.
 - [x] Table description tooltip, RTL/LTR orientation, and Read Only When Disconnected behavior. Default View is restricted to the implemented Datasheet view; obsolete PivotTable/PivotChart choices are removed.
 - [x] Explicit master/child link setup and unambiguous [Auto] foreign-key discovery; expandable read-only subdatasheets support paging, saved height, and initial expansion. Child records are fetched on expansion; initially expanded rows load when visible.
 - [x] Field Text Align persists through design saves and affects cell rendering.
 - [x] Input masks enforce required/optional tokens, case, literal characters, and symbol-storage settings in both client editing and the record API. Password masks conceal the grid/editor display. Date presets preserve canonical stored timestamps on later edits.
-- [x] Attachments dialog adds multiple files, removes files, downloads originals, and saves portable JSON/base64 bundles in LONGTEXT. Legacy VARCHAR attachment storage upgrades when an attachment edit is accepted. Limits: 20 files, 5 MB each, 10 MB per field; PHP request and database packet limits also apply.
+- [x] Database Tools > Attachments configures server, Google Drive, OneDrive or Amazon S3 per database workspace. New Attachment columns use VARCHAR(255) links. Existing embedded bundles convert on attachment save. Native BLOB remains separate. See docs/attachments.md.
 - [x] Hyperlinks open with Ctrl+click; plain clicks select the cell. Only HTTP, HTTPS, and mailto targets are enabled.
-- [x] Remove Named Macro, Relationships/Foreign Keys ribbon commands, Object Dependencies commands, and OLE from selectable field types. The five table events are restored above. Existing database constraints/data are retained; there is no OLE editor.
+- [x] Remove Named Macro, Object Dependencies commands, and OLE from selectable field types. The five table events are restored above. Existing database constraints/data are retained; there is no OLE editor.
 - **Scope decisions:** AutoNumber stays increment-only. Date/Time Extended and random/GUID AutoNumber are not requested. Table macros, the visual relationship designer, and dependency inspection are deferred, not completed.
-- **Remaining limits:** Full Access expression compatibility, editable/query-backed subdatasheets, attachment previews/streaming, and general Home ribbon filtering/search remain separate work. Validation applies through AcaciaDB record APIs, not to external SQL writers. Existing JavaScript field rules still use the client evaluator; table rules and input masks have server checks.
+- **Remaining limits:** Full Access expression compatibility, editable/query-backed subdatasheets and attachment previews/streaming remain separate work. Home filtering/search are implemented in the newer datasheet delivery above. Field/table JavaScript validation and input masks have server enforcement through AcaciaDB record APIs, not external SQL writers.
 - **Verified:** PHP/JavaScript syntax; SQLite and MariaDB rule/filter/order/mask/attachment tests; isolated headless Chrome workflow for design save/reopen, mask wizard, record rejection, RTL/alignment, Ctrl+click links, subdatasheets, attachment persistence, and full-table validation scans.
 
 This delivery section supersedes older prototype descriptions below for these table features; unrelated roadmap items retain their existing status.
@@ -209,7 +236,8 @@ AcaciaDB is intended to become a complete, browser-based replacement for Microso
 - [x] Primary-key selection and changes.
 - [x] Field properties for size, required, indexed, unique, format, decimals, friendly name, and lookup settings.
 - [x] Table property sheet and persisted table metadata.
-- [x] Indexes dialog showing current index information.
+- [x] Home in Table Design shows Indexes and Foreign Keys. Each dialog lists existing entries in a six-row scrolling list and offers a New button in the footer. Primary indexes appear once and use the separate primary key controls.
+- [x] Foreign Keys supports ordered field pairs, a reference table picker, dependent field dropdowns, update/delete rules and confirmed deletion. MySQL/MariaDB and ordinary SQLite keys are editable. Unsupported or ambiguous constraints remain read-only.
 - [x] Batch schema-change API for applying table design changes to MySQL.
 
 ### Lookup Wizard
@@ -370,6 +398,7 @@ AcaciaDB is intended to become a complete, browser-based replacement for Microso
 
 ### ACA-043 — Relationship designer
 
+- [x] Database Tools → Relationships displays all user tables, including junctions and isolated tables. Inspect declared foreign keys, drag tables, locate, zoom, fit, arrange and refresh. MySQL/MariaDB uses the existing Foreign Keys dialog for supported tables. SQLite is view-only. Northwind ships without declared constraints.
 - [ ] **Story:** As a database designer, I want to view and edit relationships visually so that I can understand and maintain how tables are connected.
 - **Done when:** The designer can add tables, create/edit/delete relationships, show cardinality, and save supported foreign-key rules.
 
@@ -404,6 +433,8 @@ AcaciaDB is intended to become a complete, browser-based replacement for Microso
 - **Done when:** Hide/unhide, freeze/unfreeze, field width, row height, gridlines, font, alignment, colors, selection filters, advanced filters, and refresh work and persist where appropriate.
 
 ### ACA-050 — Attachments and binary data
+
+- [x] File storage, open/download, per-drive folder selection, S3 prefixes, legacy conversion and removal of links. Browser tests cover server storage. Live cloud testing requires configured accounts.
 
 - [ ] **Story:** As a user, I want to add, preview, download, replace, and remove attachments so that document-oriented Access applications can be reproduced.
 - **Done when:** Storage limits, allowed types, progress, errors, and backend/connector capabilities are clear.

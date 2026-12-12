@@ -289,8 +289,12 @@ test('General properties adapt to SQL type and expose schema dialogs', () => {
     ctx.initDesignViews({ tables: { Demo: { structure: { columns: [{ name: 'value', type: 'Short Text', mysqlType: 'VARCHAR(255)' }] } } } });
     assert.match(properties.innerHTML, /data-field-property="allowZeroLength"/);
     assert.doesNotMatch(properties.innerHTML, /data-manage-schema="auto"/);
-    const target = { closest: () => null, matches: () => false, dataset: { fieldProperty: 'mysqlType' }, value: 'INT' };
-    handlers.input({ target });
+    assert.match(properties.innerHTML, /data-field-property="mysqlType"[^>]*readonly/);
+    const target = {
+        value: 'sql:INT', dataset: {}, matches: () => false,
+        closest: selector => selector === '[data-design-type]' ? target
+            : selector === '[data-design-row]' ? { dataset: { designRow: '0' } } : null
+    };
     handlers.change({ target });
     assert.match(properties.innerHTML, /data-manage-schema="auto"/);
     assert.doesNotMatch(properties.innerHTML, /data-field-property="(?:allowZeroLength|fieldSize|inputMask)"/);

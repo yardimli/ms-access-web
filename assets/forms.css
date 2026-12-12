@@ -62,9 +62,12 @@
 }
 
 .form-ribbon-stack.wide {
-    min-width: 320px;
     grid-template-columns: 210px 78px;
     align-content: start;
+}
+
+.form-ribbon-stack.wide > select {
+    min-width: 0;
 }
 
 .form-ribbon-command:hover,

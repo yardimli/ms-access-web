@@ -59,7 +59,7 @@ function mysqlFieldTypeLabel(type) {
         'Rich Text': 'TEXT (Rich Text)', Number: 'INT', 'Large Number': 'BIGINT',
         'Date/Time': 'DATETIME', 'Date & Time': 'DATETIME', Currency: 'DECIMAL(12,2)',
         AutoNumber: 'INT AUTO_INCREMENT', 'Yes/No': 'TINYINT(1)',
-        Hyperlink: 'VARCHAR(255) (Hyperlink)', Attachment: 'LONGTEXT (Attachment)',
+        Hyperlink: 'VARCHAR(255) (Hyperlink)', Attachment: 'VARCHAR(255) (Attachment)',
         'OLE Object': 'VARCHAR(255) (OLE Object)',
         'Lookup & Relationship': 'VARCHAR / INT (Lookup)', Calculated: 'Calculated Field'
     })[type] || type;

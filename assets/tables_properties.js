@@ -134,50 +134,6 @@ function attachmentFiles(value) {
     try { const files = JSON.parse(value); return Array.isArray(files) && files.every(f => typeof f.name === 'string' && typeof f.data === 'string') ? files : null; } catch { return null; }
 }
 
-function showAttachmentsDialog(value) {
-    return new Promise(resolve => {
-        const parsed = attachmentFiles(value);
-        let files = parsed ? structuredClone(parsed) : [];
-        let result = null, busy = false;
-        const dialog = document.createElement('dialog'); dialog.className = 'acaciadb-dialog table-properties-dialog';
-        dialog.innerHTML = `<form><div class="acaciadb-dialog-title"><span>Attachments</span><button type="button" data-cancel aria-label="Close">×</button></div><div class="acaciadb-dialog-body"><p>Up to 20 files, 5 MB each and 10 MB total. Files are stored in this database and downloaded using Save As.</p>${parsed === null ? '<p>Existing value is not an attachment bundle. Cancel to keep it, or add files and choose OK to replace it.</p>' : ''}<div data-files></div><label class="table-property-control">Add files<input type="file" multiple data-upload></label><p data-error role="alert"></p></div><div class="dialog-actions"><button type="button" data-cancel>Cancel</button><button type="submit" class="primary">OK</button></div></form>`;
-        const render = () => {
-            dialog.querySelector('[data-files]').innerHTML = files.length ? files.map((f, i) => `<div class="attachment-row"><span>${escapeHtml(f.name)} (${Number(f.size).toLocaleString()} bytes)</span><button type="button" data-download="${i}">Save As…</button><button type="button" data-remove="${i}">Remove</button></div>`).join('') : '<p>No attachments.</p>';
-        };
-        dialog.querySelector('[data-upload]').addEventListener('change', async event => {
-            busy = true; dialog.querySelector('[type=submit]').disabled = true;
-            const error = dialog.querySelector('[data-error]'); error.textContent = '';
-            try {
-                const selected = [...event.target.files];
-                if (files.length + selected.length > 20 || selected.some(f => f.size > 5 * 1024 * 1024) || [...files, ...selected].reduce((sum, f) => sum + f.size, 0) > 10 * 1024 * 1024) throw new Error('Choose at most 20 files, 5 MB per file and 10 MB total.');
-                const additions = [];
-                for (const file of selected) {
-                    const data = await new Promise((done, fail) => { const reader = new FileReader(); reader.onload = () => done(String(reader.result).split(',')[1]); reader.onerror = () => fail(new Error('Could not read ' + file.name)); reader.readAsDataURL(file); });
-                    additions.push({ name: file.name, size: file.size, data });
-                }
-                files.push(...additions); render();
-            } catch (failure) { error.textContent = failure.message; }
-            finally { busy = false; event.target.value = ''; dialog.querySelector('[type=submit]').disabled = false; }
-        });
-        dialog.addEventListener('click', event => {
-            if (event.target.closest('[data-cancel]')) dialog.close();
-            const remove = event.target.closest('[data-remove]'); if (remove && !busy) { files.splice(Number(remove.dataset.remove), 1); render(); }
-            const download = event.target.closest('[data-download]');
-            if (download) {
-                try {
-                    const file = files[Number(download.dataset.download)];
-                    const bytes = Uint8Array.from(atob(file.data), c => c.charCodeAt(0));
-                    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
-                    const link = document.createElement('a'); link.href = url; link.download = file.name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 30000);
-                } catch { dialog.querySelector('[data-error]').textContent = 'This attachment cannot be decoded.'; }
-            }
-        });
-        dialog.querySelector('form').addEventListener('submit', event => { event.preventDefault(); if (!busy) { result = files.length ? JSON.stringify(files) : ''; dialog.close(); } });
-        dialog.addEventListener('close', () => { dialog.remove(); resolve(result); }, { once: true });
-        document.body.append(dialog); render(); showMovableModal(dialog);
-    });
-}
-
 function safeHyperlink(value) {
     const text = String(value || '');
     const parts = text.split('#');

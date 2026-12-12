@@ -10,11 +10,9 @@ function ribbonIcon(name) {
         copy: 'fas fa-copy',
         'format-painter': 'fas fa-paint-brush',
         filter: 'fas fa-filter',
-        'sort-asc': 'fas fa-sort-alpha-down',
-        'sort-desc': 'fas fa-sort-alpha-up-alt',
+        sorting: 'fas fa-sort-amount-down',
         'remove-sort': 'fas fa-sort-alpha-down',
         selection: 'fas fa-filter',
-        advanced: 'fas fa-filter',
         'toggle-filter': 'fas fa-filter',
         find: 'fas fa-search',
         replace: 'fas fa-exchange-alt',
@@ -104,6 +102,7 @@ function ribbonIcon(name) {
         module: 'fas fa-cubes',
         'class-module': 'fas fa-code-branch',
         relationships: 'fas fa-link',
+        'foreign-keys': 'fas fa-link',
         excel: 'fas fa-file-excel',
         acaciadb: 'fas fa-database',
         sqlite: 'fas fa-database',
@@ -185,7 +184,6 @@ function ribbonIcon(name) {
         'clear-filter': 'fas fa-filter',
         'filter-form': 'fas fa-wpforms',
         'apply-filter': 'fas fa-filter',
-        'advanced-filter': 'fas fa-magic',
         'delete-tab': 'fas fa-times',
         'clear-grid': 'fas fa-times',
         close: 'fas fa-window-close',
@@ -569,14 +567,12 @@ function renderHomeRibbon() {
             <div class="home-group" data-label="Sort & Filter">
                 ${homeBig('filter', 'Filter')}
                 <div class="home-stack">
-                    ${homeMini('sort-asc', 'Ascending')}
-                    ${homeMini('sort-desc', 'Descending')}
+                    ${homeMini('sorting', 'Sorting', { disabled: !isTableDatasheetView(currentView) })}
                     ${homeMini('remove-sort', 'Remove Sort', { disabled: !isTableDatasheetView(currentView) })}
                 </div>
                 <div class="home-stack home-stack-wide">
                     ${homeMini('selection', 'Selection', { caret: true, menu: 'selection' })}
-                    ${homeMini('advanced', 'Advanced', { caret: true, menu: 'advanced' })}
-                    ${homeMini('toggle-filter', 'Toggle Filter', { disabled: true })}
+                    ${homeMini('toggle-filter', 'Toggle Filter')}
                 </div>
             </div>
             <div class="home-group" data-label="Records">
@@ -601,9 +597,10 @@ function renderHomeRibbon() {
                 </div>
             </div>
             ${tableView ? textFormattingGroup() : ''}
-            ${tableDesign ? `<div class="home-group" data-label="Show/Hide"><div class="home-stack">${homeMini('properties', 'Property Sheet')}${homeMini('index', 'Indexes')}</div></div>` : ''}
+            ${tableDesign ? `<div class="home-group" data-label="Show/Hide"><div class="home-stack">${homeMini('properties', 'Property Sheet')}${homeMini('index', 'Indexes')}${homeMini('foreign-keys', 'Foreign Keys')}</div></div>` : ''}
         </div>
     `;
+    if (isTableDatasheetView(currentView)) syncSortingRibbon(window.acaciadbActiveTableController?.getSortLevels?.() || []);
     if (tableDesign) {
         ribbon.querySelectorAll('.home-group:not([data-label="Views"]):not([data-label="Show/Hide"]) button').forEach(button => {
             button.disabled = true;
@@ -803,19 +800,12 @@ function renderCreateRibbon() {
                     ${createMini('labels', 'Labels')}
                 </div>
             </div>
-            <div class="create-group" data-label="Macros & Code">
-                ${createCommand('macro', 'Macro')}
-                <div class="create-stack">
-                    ${createMini('module', 'Module')}
-                    ${createMini('class-module', 'Class Module')}
-                    ${createMini('code', 'Visual Basic')}
-                </div>
-            </div>
         </div>
     `;
 }
 
 function compactRibbonGroups() {
+    const rowsPerColumn = 3;
     const groups = ribbon.querySelectorAll('.ribbon-group, .home-group, .create-group, .fields-group, .design-ribbon-group, .form-ribbon-group');
     const commandSelector = [
         ':scope > button',
@@ -838,10 +828,10 @@ function compactRibbonGroups() {
         });
 
         const fragment = document.createDocumentFragment();
-        for (let index = 0; index < commands.length; index += 4) {
+        for (let index = 0; index < commands.length; index += rowsPerColumn) {
             const stack = document.createElement('div');
             stack.className = 'compact-ribbon-stack';
-            commands.slice(index, index + 4).forEach(command => stack.appendChild(command));
+            commands.slice(index, index + rowsPerColumn).forEach(command => stack.appendChild(command));
             fragment.appendChild(stack);
         }
         group.insertBefore(fragment, group.firstChild);

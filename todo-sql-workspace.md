@@ -4,6 +4,8 @@ Added: 2026-10-05. This is the active, standalone worklist for building the SQL 
 
 ### Table feature integration update — 2026-12-10
 
+- [x] 2026-12-11: Datasheet filter/selection/toggle, numbered multi-column sorting through headers and Home → Sorting, cross-page Find/Replace, saved hidden/frozen columns, dimensions and appearance are wired to their server/data paths. Filters and sort order use validated table metadata; replacement follows record validation/events with atomic rollback. Native date/time editing validates calendar/clock values without timezone conversion. See `docs/datasheet-tools.md`; these features do not silently alter arbitrary SQL queries or direct SQL writes.
+
 - [x] 2026-12-11: Datasheet appearance persists in table metadata; column alignment persists with field properties. HTML editing now has a dedicated formatting dialog and uses normal record saving. These settings do not automatically apply to arbitrary SQL result sets.
 
 - [x] 2026-12-11: Shared `app.css` UI colors use theme tokens for readable menus, panels, controls and helper text. Home font/More/Selection/size menu contrast is checked in both themes, including hover and keyboard focus. SQL workspace features are unchanged.
@@ -23,11 +25,12 @@ Added: 2026-10-05. This is the active, standalone worklist for building the SQL 
 The table-design workstream is tracked in `todo.md` under “Table design delivery — 2026-12-10”; it does not complete any SQL workspace milestone below.
 
 - [x] Shared table rendering now supports field text alignment, Ctrl+click hyperlinks, and attachment counts. Table Properties supports record validation, saved filters/order, orientation, and read-only paged subdatasheets.
-- [x] Table record APIs enforce strict boolean JavaScript validation for table and field rules, plus input masks. Table Properties validation is AI-first; legacy Access-style rules require conversion before writes. Display filters retain the bounded expression language. Attachments use portable LONGTEXT JSON bundles with explicit file/count/size limits.
+- [x] Table record APIs enforce strict boolean JavaScript validation for table and field rules, plus input masks. Table Properties validation is AI-first; legacy Access-style rules require conversion before writes. Display filters retain the bounded expression language. Attachments use managed VARCHAR links to files in uploads/ or a configured Google Drive, OneDrive or S3 folder. See docs/attachments.md.
 - [ ] SQL-07/SQL-23 integration: reuse display metadata only where result-column identity is known. Arbitrary SQL results must not inherit table filters or trigger editable-table behavior automatically.
 - [ ] SQL-10/SQL-11 integration: explain that direct SQL writes bypass AcaciaDB table-rule and input-mask API validation; never silently rewrite user SQL to enforce those rules.
-- **Table events:** Before Change, Before Delete, After Insert, After Update, and After Delete use AI-first dialogs at the end of the Datasheet Fields ribbon alongside Table Properties. The Table tab is removed. Design uses Home with Property Sheet and Indexes. All overflowing ribbons support dragging empty space horizontally without a visible scrollbar. Sample testing remains an API capability. Execution is transactional through the record API. SQL workspace writes bypass these application hooks; they are not database triggers.
-- **Deferred table UI:** Named Macro, Relationships, and Object Dependencies remain removed from table ribbons. OLE is no longer a selectable type. Increment-only AutoNumber remains; Date/Time Extended is intentionally out of scope.
+- **Table events:** Before Change, Before Delete, After Insert, After Update, and After Delete use AI-first dialogs at the end of the Datasheet Fields ribbon alongside Table Properties. The Table tab is removed. Design uses Home with Property Sheet, Indexes and Foreign Keys. The two schema dialogs provide six-row lists and footer creation buttons. Table Design supports editing ordinary SQLite foreign keys as well as MySQL/MariaDB constraints. All overflowing ribbons support dragging empty space horizontally without a visible scrollbar. Sample testing remains an API capability. Execution is transactional through the record API. SQL workspace writes bypass these application hooks; they are not database triggers.
+- **Database Tools → Relationships** shows live schema metadata and declared foreign keys across the database. The SQLite diagram is view-only. MySQL/MariaDB supports the existing Foreign Keys editor for eligible tables.
+- **Deferred table UI:** Named Macro and Object Dependencies remain removed from table ribbons. OLE is no longer a selectable type. Increment-only AutoNumber remains; Date/Time Extended is intentionally out of scope.
 
 ### Scope and Windows application UI contract
 

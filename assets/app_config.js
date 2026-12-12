@@ -1,7 +1,7 @@
 const ribbons = {
     home: [
         ['Clipboard', [['paste', 'Paste'], ['cut', 'Cut'], ['copy', 'Copy']]],
-        ['Sort & Filter', [['filter', 'Filter'], ['sort-asc', 'Ascending'], ['sort-desc', 'Descending'], ['find', 'Find']]],
+        ['Sort & Filter', [['filter', 'Filter'], ['sorting', 'Sorting'], ['remove-sort', 'Remove Sort'], ['find', 'Find']]],
         ['Records', [['new', 'New'], ['delete', 'Delete'], ['refresh', 'Refresh']]]
     ],
     create: [
@@ -51,8 +51,9 @@ const ribbons = {
         ]]
     ],
     database: [
-        ['Tools', [['analyze', 'Analyze Table']]],
-        ['Macro', [['code', 'Visual Basic'], ['run', 'Run Macro'], ['secure', 'Macro Security']]]
+        ['Storage', [['attachment', 'Attachments', '', { title: 'Attachment storage setup' }]]],
+        ['Relationships', [['relationships', 'Relationships', 'relationships']]],
+        ['Tools', [['analyze', 'Analyze Table']]]
     ],
     fields: [
         ['Add & Delete', [['text-field', 'Short Text'], ['number', 'Number'], ['currency', 'Currency'], ['date', 'Date & Time'], ['yes-no', 'Yes/No'], ['more-fields', 'More Fields'], ['delete', 'Delete']]],
@@ -79,6 +80,7 @@ const ribbons = {
 };
 
 const viewTitles = {
+    relationships: 'Relationships',
     'table-customers': 'Customers',
     'table-orders': 'Orders',
     'table-order-items': 'OrderItems',
@@ -211,24 +213,16 @@ const homeDropdowns = {
         { icon: 'design', label: 'Design View', view: '@design', strong: true }
     ],
     selection: [
-        { icon: 'filter', label: 'Equals Blank' },
-        { icon: 'filter', label: 'Does Not Equal Blank' }
-    ],
-    advanced: [
-        { icon: 'clear-filter', label: 'Clear All Filters', disabled: true },
-        { icon: 'filter-form', label: 'Filter By Form' },
-        { icon: 'apply-filter', label: 'Apply Filter/Sort' },
-        { icon: 'advanced-filter', label: 'Advanced Filter/Sort...' },
-        { icon: 'folder', label: 'Load from Query...', disabled: true },
-        { icon: 'save-as', label: 'Save As Query', disabled: true },
-        { icon: 'delete-tab', label: 'Delete Tab' },
-        { icon: 'clear-grid', label: 'Clear Grid' },
-        { icon: 'close', label: 'Close' }
+        { icon: 'filter', label: 'Equals current value' },
+        { icon: 'filter', label: 'Does not equal current value' },
+        { icon: 'filter', label: 'Contains current value' },
+        { icon: 'filter', label: 'Does not contain current value' }
     ],
     more: [
         { icon: 'outlook', label: 'Add From Outlook', disabled: true },
         { icon: 'contact', label: 'Save As Outlook Contact', disabled: true },
         { icon: 'row-height', label: 'Row Height...' },
+        { icon: 'gridlines', label: 'Datasheet Formatting...' },
         { icon: 'subdatasheet', label: 'Subdatasheet', submenu: [
             { icon: 'subdatasheet', label: 'Subdatasheet...' },
             { icon: 'remove', label: 'Remove', disabled: true },

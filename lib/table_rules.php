@@ -91,12 +91,18 @@ final class TableRule
 function table_order_sql(string $source, array $columns): string
 {
     if (trim($source) === '') return '';
+    if (str_ends_with(rtrim($source), ',')) throw new RuntimeException('Choose a field after the last sort separator.');
     $parts = [];
-    foreach (explode(',', $source) as $part) {
-        if (!preg_match('/^\s*\[([^\]]+)\]\s*(ASC|DESC)?\s*$/i', $part, $m)) throw new RuntimeException('Order By must use [Field] ASC or [Field] DESC, separated by commas.');
-        if (!in_array($m[1], array_column(array_filter($columns, fn ($c) => empty($c['virtual'])), 'name'), true)) throw new RuntimeException('Unknown sort field: ' . $m[1]);
-        $parts[] = db_identifier($m[1]) . ' ' . strtoupper($m[2] ?? 'ASC');
+    $offset = 0; $seen = [];
+    while ($offset < strlen(trim($source))) {
+        if (!preg_match('/\G\s*\[((?:\]\]|[^\]])+)\]\s*(ASC|DESC)?\s*(,|$)/i', $source, $m, 0, $offset)) throw new RuntimeException('Order By must use [Field] ASC or [Field] DESC, separated by commas.');
+        $name = str_replace(']]', ']', $m[1]);
+        if (!in_array($name, array_column(array_filter($columns, fn ($c) => empty($c['virtual'])), 'name'), true) || in_array($name, $seen, true)) throw new RuntimeException('Unknown or repeated sort field: ' . $name);
+        $seen[] = $name; $parts[] = db_identifier($name) . ' ' . strtoupper(($m[2] ?? '') ?: 'ASC');
+        $offset += strlen($m[0]);
+        if (count($parts) > 10) throw new RuntimeException('Use at most ten sort fields.');
     }
+    foreach ($columns as $column) if (!empty($column['primaryKey']) && !in_array($column['name'], $seen, true)) $parts[] = db_identifier($column['name']) . ' ASC';
     return implode(', ', $parts);
 }
 

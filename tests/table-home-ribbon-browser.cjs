@@ -41,7 +41,7 @@ const assert = require('node:assert/strict');
         await page.locator('.home-ribbon [data-view="@datasheet"]').click();
         await page.waitForFunction(() => isTableDatasheetView(currentView));
         await page.locator('.home-ribbon [data-command="properties"]').waitFor({ state: 'detached' });
-        assert.equal(await page.locator('.home-ribbon [data-command="sort-asc"]').isEnabled(), true);
+        assert.equal(await page.locator('.home-ribbon [data-command="sorting"]').isEnabled(), true);
         assert.equal(await page.locator('.home-ribbon [data-command="properties"]').count(), 0);
         await page.setViewportSize({ width: 900, height: 850 });
         await page.locator('[data-ribbon="fields"]').click();

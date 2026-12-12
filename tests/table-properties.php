@@ -49,9 +49,8 @@ expect_value(enforce_input_mask('+1 (206) 555-1212', ['name' => 'phone', 'inputM
 $bundle = json_encode([['name' => 'example.txt', 'size' => 999, 'data' => base64_encode("hello\0world")]]);
 expect_value(enforce_input_mask('2026-12-10 13:14:15', ['type' => 'Date/Time', 'inputMask' => '00/00/0000']), '2026-12-10 13:14:15', 'Masked date must preserve the stored time');
 rejects(fn () => enforce_input_mask('2026-02-31', ['type' => 'Date/Time', 'inputMask' => '0000-00-00']), 'Invalid calendar date accepted');
-$files = json_decode(normalize_attachments($bundle), true);
-expect_value($files[0]['size'], 11, 'Attachment size must come from contents');
-expect_value(base64_decode($files[0]['data']), "hello\0world", 'Binary roundtrip');
+rejects(fn () => normalize_attachments($bundle), 'Embedded file contents accepted');
+rejects(fn () => normalize_attachments('https://example.com/other'), 'Unmanaged URL accepted');
 rejects(fn () => normalize_attachments('[{"name":"../bad","data":"YQ=="}]'), 'Unsafe filename accepted');
 rejects(fn () => normalize_attachments('[{"name":"bad","data":"!!!"}]'), 'Invalid base64 accepted');
 echo "PASS: table expressions, injection rejection, filters/paging/order, metadata, relations, masks, and attachment validation.\n";

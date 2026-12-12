@@ -7,11 +7,30 @@ function applyDatasheetFormatting(host, saved) {
     host.dataset.gridlines = format.gridlines;
     const values = { font: format.font, size: `${format.size}pt`, weight: format.bold ? '700' : '400', style: format.italic ? 'italic' : 'normal', decoration: format.underline ? 'underline' : 'none', color: format.color || 'var(--acacia-text)', fill: format.fill || 'var(--acacia-bg)' };
     Object.entries(values).forEach(([key, value]) => host.style.setProperty(`--datasheet-${key}`, value));
+    host.style.setProperty('--datasheet-alternate', format.alternateFill || format.fill || 'var(--acacia-bg)');
+    host.style.setProperty('--datasheet-grid', format.gridColor || 'var(--acacia-border)');
+    let left = host.querySelector('.row-head')?.getBoundingClientRect().width || 24;
+    if (format.frozenColumns?.length) host.querySelectorAll('.row-head').forEach(el => { el.style.position='sticky'; el.style.left='0px'; el.style.zIndex='6'; });
+    for (const name of format.frozenColumns || []) {
+        const header = [...host.querySelectorAll('[data-header-column]')].find(el => el.dataset.headerColumn === name);
+        if (!header) continue;
+        [header, ...[...host.querySelectorAll('td[data-column]')].filter(el => el.dataset.column === name)].forEach(el => {
+            el.classList.add('frozen-column'); el.style.position = 'sticky'; el.style.left = `${left}px`; el.style.zIndex = el.tagName === 'TH' ? '5' : '2';
+        });
+        left += header.getBoundingClientRect().width;
+    }
 }
 
 function syncDatasheetFormattingRibbon() {
     const enabled = isTableDatasheetView(currentView) && Boolean(window.acaciadbActiveTableController?.getFormatting);
     const format = { ...datasheetFormatDefaults, ...window.acaciadbActiveTableController?.getFormatting?.() };
+    const properties = window.acaciadbActiveTableController?.getToolsContext?.().properties || {};
+    const filterToggle = ribbon.querySelector('[data-command="toggle-filter"]');
+    if (filterToggle) {
+        filterToggle.disabled = !enabled || !properties.filter;
+        filterToggle.classList.toggle('active', properties.filterOnLoad === 'Yes');
+        filterToggle.setAttribute('aria-pressed', String(properties.filterOnLoad === 'Yes'));
+    }
     ribbon.querySelectorAll('.home-text-group button').forEach(button => {
         const command = button.dataset.command;
         button.disabled = !enabled || (command === 'edit-html' && !window.acaciadbActiveTableController?.canEditHtml?.());

@@ -18,8 +18,11 @@ try {
                 'font' => is_string($value) && preg_match('/^[\p{L}\p{N} ()_-]{1,80}$/u', $value),
                 'size' => is_int($value) && $value >= 6 && $value <= 96,
                 'bold', 'italic', 'underline' => is_bool($value),
-                'color', 'fill' => is_string($value) && ($value === '' || preg_match('/^#[0-9a-f]{6}$/i', $value)),
+                'color', 'fill', 'alternateFill', 'gridColor' => is_string($value) && ($value === '' || preg_match('/^#[0-9a-f]{6}$/i', $value)),
                 'gridlines' => in_array($value, ['both', 'horizontal', 'vertical', 'none'], true),
+                'hiddenColumns', 'frozenColumns' => is_array($value) && array_is_list($value) && count(array_filter($value,'is_string')) === count($value) && count($value) <= count($columns) - ($name === 'hiddenColumns' ? 1 : 0) && count(array_unique($value, SORT_REGULAR)) === count($value) && !array_diff($value, array_column($columns, 'name')),
+                'rowHeight' => is_int($value) && $value >= 20 && $value <= 200,
+                'columnWidths' => is_array($value) && !array_diff(array_keys($value), array_column($columns, 'name')) && count(array_filter($value, fn ($width) => !is_int($width) || $width < 40 || $width > 1000)) === 0,
                 'textAlign' => in_array($value, ['General', 'Left', 'Center', 'Right'], true),
                 default => false
             };
@@ -32,6 +35,7 @@ try {
             unset($patch['textAlign']);
         }
         $metadata['datasheetFormatting'] = array_replace($metadata['datasheetFormatting'] ?? [], $patch);
+        $metadata['datasheetFormatting']['frozenColumns'] = array_values(array_diff($metadata['datasheetFormatting']['frozenColumns'] ?? [], $metadata['datasheetFormatting']['hiddenColumns'] ?? []));
         save_table_metadata($db, $table, $metadata);
         json_response(['ok' => true, 'structure' => fetch_table_payload($db, $table, false)['structure']]); exit;
     }

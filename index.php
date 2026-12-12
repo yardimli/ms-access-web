@@ -30,6 +30,7 @@ $brandAssetVersion = filemtime(__DIR__ . '/assets/acaciadb-icon.png');
     <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/app.css?v=<?= $appAssetVersion ?>">
     <link rel="stylesheet" href="assets/tables.css?v=<?= $tableAssetVersion ?>">
+    <link rel="stylesheet" href="assets/relationships.css?v=<?= filemtime(__DIR__ . '/assets/relationships.css') ?>">
     <link rel="stylesheet" href="assets/forms.css">
     <link rel="stylesheet" href="assets/queries.css">
     <link rel="stylesheet" href="assets/reports.css">
@@ -135,6 +136,7 @@ $brandAssetVersion = filemtime(__DIR__ . '/assets/acaciadb-icon.png');
     <script src="vendor/imask/imask.min.js?v=7.6.1"></script>
     <script src="assets/tables_input_mask.js?v=<?= $tableAssetVersion ?>"></script>
     <script src="assets/tables_properties.js?v=<?= $tableAssetVersion ?>"></script>
+    <script src="assets/tables_attachments.js?v=<?= $tableAssetVersion ?>"></script>
     <script src="assets/tables_events.js?v=<?= $tableAssetVersion ?>"></script>
     <script src="assets/tables_lookup.js?v=<?= $tableAssetVersion ?>"></script>
     <script src="assets/tables_datasheet.js?v=<?= $tableAssetVersion ?>"></script>
@@ -151,10 +153,12 @@ $brandAssetVersion = filemtime(__DIR__ . '/assets/acaciadb-icon.png');
     <script src="assets/app_object_pane.js?v=<?= $appAssetVersion ?>"></script>
     <script src="assets/app_ribbon.js?v=<?= $appAssetVersion ?>"></script>
     <script src="assets/app_views.js?v=<?= $appAssetVersion ?>"></script>
+    <script src="assets/app_relationships.js?v=<?= $appAssetVersion ?>"></script>
     <script src="assets/app_chat.js?v=<?= $appAssetVersion ?>"></script>
     <script src="assets/app_events.js?v=<?= $appAssetVersion ?>"></script>
     <script src="assets/datasheet_formatting.js?v=<?= filemtime(__DIR__ . '/assets/datasheet_formatting.js') ?>"></script>
     <script src="assets/html_editor.js?v=<?= filemtime(__DIR__ . '/assets/html_editor.js') ?>"></script>
+    <script src="assets/datasheet_tools.js?v=<?= filemtime(__DIR__ . '/assets/datasheet_tools.js') ?>"></script>
     <script src="assets/theme.js?v=<?= $themeAssetVersion ?>"></script>
 </body>
 </html>

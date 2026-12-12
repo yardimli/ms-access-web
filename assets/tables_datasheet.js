@@ -29,6 +29,7 @@ async function initTableViews(db) {
         const session = await tableLayoutSession(tableName);
         let prefs = session.prefs;
         const sortState = { column: null, direction: 'none', ...prefs.sortState };
+        if (tableDef.structure.tableProperties?.orderBy) { sortState.column = null; sortState.direction = 'none'; }
         if (!tableDef.structure.columns.some(column => column.name === sortState.column)) {
             sortState.column = null;
             sortState.direction = 'none';
@@ -53,6 +54,7 @@ async function initTableViews(db) {
 
         function renderTable() {
             const properties = tableDef.structure.tableProperties || {};
+            if (view.isConnected) syncSortingRibbon(getSortLevels());
             host.dir = properties.orientation === 'Right-to-Left' ? 'rtl' : 'ltr';
             view.title = properties.description || '';
             const filterStatus = view.querySelector('[data-table-filter-status]');
@@ -69,10 +71,10 @@ async function initTableViews(db) {
             host.innerHTML = buildTableMarkup(tableDef, rows, {
                 allowAddColumn: true,
                 columns: displayColumns.map(column => column.name),
-                columnWidths: prefs.columnWidths || {},
+                columnWidths: { ...prefs.columnWidths, ...tableDef.structure.datasheetFormatting?.columnWidths },
                 emptyRows: 0,
                 insertDraft,
-                rowHeight: prefs.rowHeight || 24,
+                rowHeight: tableDef.structure.datasheetFormatting?.rowHeight || prefs.rowHeight || 24,
                 showInsertRow: true,
                 sortState
             });
@@ -507,15 +509,46 @@ async function initTableViews(db) {
             }
         }
 
-        async function sortRecords(direction, column = activeColumnName) {
-            if (pageLoading || !closeActiveCellEditor(true)) return;
-            if (Object.keys(insertDraft).length && !await validateAndCommitInsertDraft()) return;
-            if (!await commitDirtyRow(cursorRowIndex)) return;
-            const previous = { ...sortState };
-            sortState.column = direction === 'none' ? null : column;
-            sortState.direction = direction;
-            if (await loadTablePage(0, pagination.limit)) savePrefs({ ...prefs, sortState: { ...sortState } });
-            else Object.assign(sortState, previous);
+        function getSortLevels() {
+            return datasheetSortLevels(tableDef.structure.tableProperties, sortState);
+        }
+
+        let sorting = Promise.resolve();
+        function sortRecords(direction, column = activeColumnName) {
+            sorting = sorting.then(async () => {
+                if (!view.isConnected || pageLoading || !closeActiveCellEditor(true)) return;
+                if (Object.keys(insertDraft).length && !await validateAndCommitInsertDraft()) return;
+                if (!await commitDirtyRow(cursorRowIndex)) return;
+                const levels = getSortLevels();
+                const index = levels.findIndex(level => level.field === column);
+                const next = direction === 'cycle'
+                    ? nextSortDirection(levels[index]?.order.toLowerCase() || 'none') : direction;
+                if (direction === 'none') levels.length = 0;
+                else if (next === 'none') levels.splice(index, 1);
+                else if (index >= 0) levels[index].order = next.toUpperCase();
+                else levels.push({ field: column, order: next.toUpperCase() });
+                await saveSortLevels(levels);
+            }).catch(error => showMessageDialog({ title: 'Sorting', message: error.message, confirmText: 'OK' }));
+            return sorting;
+        }
+
+        function saveSortLevels(levels) {
+            if (levels.length > 10) throw new Error('Use at most ten sort fields.');
+            return saveDatasheetProperties({
+                orderBy: levels.map(level => datasheetFieldRef(level.field) + ' ' + level.order).join(', '),
+                orderByOnLoad: 'Yes'
+            });
+        }
+
+        async function saveDatasheetProperties(patch) {
+            if (!await commitBeforeLeavingSelection(-1)) return false;
+            const result = await tablePropertiesRequest({ action: 'save', table: tableName, properties: { ...tableDef.structure.tableProperties, ...patch } });
+            tableDef.structure.tableProperties = result.properties;
+            sortState.column = null; sortState.direction = 'none';
+            savePrefs({ ...prefs, sortState: { ...sortState } });
+            session.baseline = JSON.stringify({ ...JSON.parse(session.baseline), sortState: { ...sortState } });
+            databasePromise = null;
+            return loadTablePage(0, pagination.limit);
         }
 
         async function loadTablePage(skip, limit) {
@@ -1370,6 +1403,21 @@ async function initTableViews(db) {
         renderTable();
         updateCellCursor();
         window.acaciadbActiveTableController = {
+            getSortLevels, saveSortLevels, waitForSort: () => sorting,
+            getToolsContext: () => ({ table: tableName, columns: tableDef.structure.columns, field: activeColumnName, value: rows[cursorRowIndex]?.[activeColumnName] ?? null, properties: { ...tableDef.structure.tableProperties }, formatting: { ...tableDef.structure.datasheetFormatting } }),
+            saveDatasheetProperties,
+            prepareTools: () => commitBeforeLeavingSelection(-1),
+            refresh: () => loadTablePage(pagination.skip, pagination.limit),
+            async showSearchMatch(match) {
+                if ((tableDef.structure.datasheetFormatting?.hiddenColumns || []).includes(match.field)) {
+                    const result = await tablePropertiesRequest({action:'format',table:tableName,format:{hiddenColumns:tableDef.structure.datasheetFormatting.hiddenColumns.filter(name=>name!==match.field)}});
+                    tableDef.structure = result.structure;
+                }
+                const page = Math.floor(match.offset / pagination.limit) * pagination.limit;
+                if (!await loadTablePage(page, pagination.limit)) return;
+                cursorRowIndex = match.offset - page; cursorColumnName = match.field;
+                updateCellCursor(); selectedCellElement()?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            },
             canEditHtml: () => isHtmlTextColumn(columnByName(activeColumnName)?.type),
             editHtml: () => host.dispatchEvent(new CustomEvent('acaciadb-edit-cell', { detail: { cell: selectedCellElement() } })),
             getFormatting: () => ({ ...tableDef.structure.datasheetFormatting, textAlign: columnByName(activeColumnName)?.textAlign || 'General' }),
@@ -1603,8 +1651,7 @@ async function initTableViews(db) {
             if (sortButton) {
                 const column = sortButton.dataset.sortColumn;
                 setActiveColumn(column);
-                const current = sortState.column === column ? sortState.direction : 'none';
-                await sortRecords(nextSortDirection(current), column);
+                await sortRecords('cycle', column);
                 return;
             }
 
@@ -1763,9 +1810,11 @@ async function initTableViews(db) {
                 const header = columnHandle.closest('th');
                 const startX = event.clientX;
                 const startWidth = header.getBoundingClientRect().width;
+                const grid = header.closest('table');
+                const gridWidth = parseFloat(grid.style.width);
 
                 const onMove = moveEvent => {
-                    const nextWidth = Math.max(48, Math.round(startWidth + moveEvent.clientX - startX));
+                    const nextWidth = Math.min(1000, Math.max(48, Math.round(startWidth + moveEvent.clientX - startX)));
                     savePrefs({
                         ...prefs,
                         columnWidths: {
@@ -1773,17 +1822,18 @@ async function initTableViews(db) {
                             [columnName]: nextWidth
                         }
                     });
+                    grid.style.width = `${gridWidth + nextWidth - startWidth}px`;
                     header.style.width = `${nextWidth}px`;
                     host.querySelectorAll(`[data-column="${CSS.escape(columnName)}"]`).forEach(cell => {
                         cell.style.width = `${nextWidth}px`;
                     });
                 };
 
-                const onUp = () => {
+                const onUp = async () => {
                     document.removeEventListener('pointermove', onMove);
                     document.removeEventListener('pointerup', onUp);
-                    renderTable();
-                    updateCellCursor();
+                    try { await window.acaciadbActiveTableController.setFormatting({ columnWidths: { ...tableDef.structure.datasheetFormatting?.columnWidths, [columnName]: Math.round(prefs.columnWidths?.[columnName] || startWidth) } }); }
+                    catch (error) { status.textContent = error.message; renderTable(); updateCellCursor(); }
                 };
 
                 document.addEventListener('pointermove', onMove);
@@ -1795,19 +1845,19 @@ async function initTableViews(db) {
             if (rowHandle) {
                 event.preventDefault();
                 const startY = event.clientY;
-                const startHeight = Number(prefs.rowHeight || 24);
+                const startHeight = Number(tableDef.structure.datasheetFormatting?.rowHeight || prefs.rowHeight || 24);
 
                 const onMove = moveEvent => {
-                    const nextHeight = Math.max(20, Math.min(72, Math.round(startHeight + moveEvent.clientY - startY)));
+                    const nextHeight = Math.max(20, Math.min(200, Math.round(startHeight + moveEvent.clientY - startY)));
                     savePrefs({ ...prefs, rowHeight: nextHeight });
                     host.querySelector('.acaciadb-grid')?.style.setProperty('--acaciadb-row-height', `${nextHeight}px`);
                 };
 
-                const onUp = () => {
+                const onUp = async () => {
                     document.removeEventListener('pointermove', onMove);
                     document.removeEventListener('pointerup', onUp);
-                    renderTable();
-                    updateCellCursor();
+                    try { await window.acaciadbActiveTableController.setFormatting({ rowHeight: Math.round(prefs.rowHeight || startHeight) }); }
+                    catch (error) { status.textContent = error.message; renderTable(); updateCellCursor(); }
                 };
 
                 document.addEventListener('pointermove', onMove);

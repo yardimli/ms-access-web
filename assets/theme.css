@@ -910,7 +910,7 @@ html[data-theme="dark"] .acaciadb-grid .add-column-head {
 }
 html[data-theme="dark"] .acaciadb-grid .add-column-head:hover { background: #70603a !important; }
 html[data-theme="dark"] .acaciadb-grid tbody tr:nth-child(even):not(.editing):not(.selected):not(.active-row):not(:hover) td:not(.row-head):not(.editing-cell) {
-    background-color: var(--acacia-panel) !important;
+    background-color: var(--datasheet-alternate, var(--acacia-panel)) !important;
 }
 html[data-theme="dark"] .subform-grid tr.active-row td { background: var(--acacia-selection) !important; }
 html[data-theme="dark"] .acaciadb-grid .new-cell { background: var(--acacia-text) !important; }
@@ -965,16 +965,24 @@ html[data-theme="dark"] .validation-menu-item:focus-visible {
     background: #34485a;
 }
 
-/* Compact web ribbon: retain group dividers, with no more than four rows per stack. */
-.ribbon-group,
-.home-group,
-.create-group,
-.fields-group,
-.design-ribbon-group,
-.form-ribbon-group {
+/* Reserve the same caption area below each ribbon group. */
+#ribbon [data-label] {
+    position: relative;
+    flex: 0 0 auto;
     align-items: flex-start;
     gap: 6px;
-    padding: 5px 8px;
+    padding: 5px 8px 22px;
+}
+
+#ribbon [data-label]::after {
+    content: attr(data-label);
+    position: absolute;
+    inset: auto 0 3px;
+    text-align: center;
+    font-size: 11px;
+    line-height: 15px;
+    white-space: nowrap;
+    pointer-events: none;
 }
 
 .compact-ribbon-stack {

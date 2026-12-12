@@ -57,7 +57,7 @@ function mysql_type_for_acaciadb_type(string $type): string
         'Date/Time', 'Date & Time' => 'DATETIME NULL',
         'Yes/No' => 'TINYINT(1) NULL DEFAULT 0',
         'Long Text', 'Rich Text', 'HTML Text' => 'TEXT NULL',
-        'Attachment' => 'LONGTEXT NULL',
+        'Attachment' => 'VARCHAR(255) NULL',
         'Hyperlink', 'Lookup & Relationship', 'Calculated Field' => 'VARCHAR(255) NULL',
         default => 'VARCHAR(255) NULL',
     };

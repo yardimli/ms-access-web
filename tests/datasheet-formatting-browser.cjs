@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
     const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
     const errors = []; page.on('pageerror', error => errors.push(error.message));
     try {
-        await page.goto('http://127.0.0.1:8765');
+        await page.goto(process.env.ACACIA_TEST_URL || 'http://127.0.0.1:8765');
         await page.locator('[data-database-id="sqlite:demo"]').click();
         await page.waitForFunction(() => currentDatabaseName !== '');
         await page.evaluate(async () => {

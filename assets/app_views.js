@@ -100,7 +100,7 @@ function persistWorkspaceState() {
 }
 
 function restorableViews(db) {
-    const views = new Set();
+    const views = new Set(['relationships']);
     Object.keys(db.tables || {}).forEach(name => {
         const slug = objectSlug(name);
         views.add(`table-${slug}`);
@@ -327,7 +327,7 @@ async function loadView(view, options = {}) {
 
     const existingIndex = findTabIndex(view);
     const outgoing = findOpenObjectTab(currentView);
-    if (outgoing && content.querySelector('.view-shell') && !isTableDatasheetView(currentView)) {
+    if (outgoing && content.querySelector('.view-shell') && !isTableDatasheetView(currentView) && currentView !== 'relationships') {
         outgoing.editors ||= {};
         outgoing.editors[currentView] = {
             nodes: [...content.childNodes],
@@ -361,6 +361,15 @@ async function loadView(view, options = {}) {
     content.innerHTML = '<div class="p-6 text-neutral-500">Loading...</div>';
     renderDocumentTabs();
     const targetTab = findOpenObjectTab(view);
+    if (view === 'relationships') {
+        setActiveObject(view);
+        updateContextualRibbon(view);
+        activateRibbonTab('database');
+        renderStatusViewButtons();
+        status.textContent = 'Relationships';
+        await renderRelationships(targetTab);
+        return;
+    }
     let cached = targetTab?.editors?.[view];
     // Clean table designs must reflect schema edits made in the datasheet or elsewhere.
     // Only unsaved design drafts should reuse their editor and snapshot.

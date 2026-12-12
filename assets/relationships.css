@@ -1,0 +1,83 @@
+.rel-view {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    color: var(--acacia-text);
+    background: var(--acacia-surface);
+    font-size: 13px;
+}
+.rel-toolbar, .rel-detail {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 10px;
+    overflow-x: auto;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--acacia-border);
+}
+.rel-detail { border-top: 1px solid var(--acacia-border); }
+.rel-spacer { flex: 1; }
+.rel-toolbar button, .rel-toolbar select {
+    flex: none;
+    height: 28px;
+    min-width: 28px;
+    padding: 0 8px;
+    border-radius: 3px;
+    border: 1px solid var(--acacia-border);
+    background: var(--acacia-bg);
+    color: inherit;
+}
+.rel-toolbar select { width: clamp(135px, 18vw, 320px); }
+.rel-toolbar button:hover, .rel-title:hover, .rel-fk:hover { background: var(--acacia-hover); }
+.rel-scroll {
+    overflow: auto;
+    background: radial-gradient(var(--acacia-border) .7px, transparent 1px) 0 0 / 18px 18px var(--acacia-panel);
+}
+.rel-board { overflow: hidden; }
+.rel-world { transform-origin: top left; position: relative; }
+.rel-world svg { position: absolute; width: 100%; height: 100%; }
+.rel-line {
+    stroke: var(--acacia-link);
+    fill: none;
+    stroke-width: 2;
+    cursor: pointer;
+    pointer-events: stroke;
+}
+.rel-line.rel-dim { opacity: .18; }
+.rel-line:hover { opacity: 1; stroke-width: 4; }
+.rel-card {
+    position: absolute;
+    width: 244px;
+    border: 1px solid var(--acacia-border);
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--acacia-bg);
+    box-shadow: 0 2px 6px #0002;
+}
+.rel-card.rel-selected { outline: 2px solid var(--acacia-link); }
+.rel-title {
+    display: block;
+    width: 100%;
+    padding: 6px 10px;
+    text-align: left;
+    font-weight: 600;
+    background: var(--acacia-surface-2);
+    border-bottom: 1px solid var(--acacia-border);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+.rel-title:active { cursor: grabbing; }
+.rel-title i { margin-right: 5px; color: var(--acacia-link); }
+.rel-field {
+    display: grid;
+    grid-template-columns: 32px 1fr auto;
+    align-items: center;
+    padding: 0 7px;
+    gap: 4px;
+    height: 24px;
+}
+.rel-field > *, .rel-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rel-field b { color: var(--acacia-link); font-size: 10px; }
+.rel-field small { max-width: 76px; color: var(--acacia-muted); }
+.rel-field.rel-selected { background: var(--acacia-hover); }
+.rel-fk { cursor: pointer; }

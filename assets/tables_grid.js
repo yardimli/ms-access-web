@@ -189,8 +189,7 @@ function tableCellMarkup(column, value, options = {}) {
     const displayValue = value === '(New)' ? '(New)' : formatColumnValue(column, value);
     let content = escapeHtml(displayValue);
     if ((column.acaciadbType || column.type) === 'Attachment' && value !== '(New)') {
-        const files = attachmentFiles(value);
-        content = `<span class="attachment-cell" title="Double-click to manage attachments"><i class="fas fa-paperclip" aria-hidden="true"></i> ${files === null ? 'Legacy attachment value' : files.length ? `${files.length} file${files.length === 1 ? '' : 's'}` : ''}</span>`;
+        content = attachmentCell(value);
     } else if ((column.acaciadbType || column.type) === 'Hyperlink' && safeHyperlink(value)) {
         const link = safeHyperlink(value);
         content = `<a href="${escapeHtml(link.url)}" data-table-hyperlink title="Ctrl+click to open" rel="noopener noreferrer">${escapeHtml(link.label)}</a>`;
@@ -206,6 +205,15 @@ function tableCellMarkup(column, value, options = {}) {
 }
 
 
+function datasheetSortLevels(properties = {}, legacy = {}) {
+    if (legacy.column && ['asc', 'desc'].includes(legacy.direction)) {
+        return [{ field: legacy.column, order: legacy.direction.toUpperCase() }];
+    }
+    if (properties.orderByOnLoad === 'No') return [];
+    return Array.from((properties.orderBy || '').matchAll(/\[((?:\]\]|[^\]])+)\]\s*(ASC|DESC)?/gi),
+        match => ({ field: match[1].replaceAll(']]', ']'), order: (match[2] || 'ASC').toUpperCase() }));
+}
+
 function buildTableMarkup(tableDef, rows, options = {}) {
     const columns = options.columns
         ? options.columns.map(name => tableDef.structure.columns.find(column => column.name === name)).filter(Boolean)
@@ -218,23 +226,25 @@ function buildTableMarkup(tableDef, rows, options = {}) {
     const rowHeight = Math.max(20, Number(options.rowHeight || 24));
     const insertDraft = options.insertDraft || {};
 
-    const minWidth = columns.reduce((sum, column) => sum + (columnWidths[column.name] || column.width || 110), 40) + (allowAddColumn ? 120 : 0);
+    const sortFields = datasheetSortLevels(tableDef.structure.tableProperties, sortState);
+    const gridWidth = columns.reduce((sum, column) => sum + Number(columnWidths[column.name] || column.width || 110), 28) + (allowAddColumn ? 118 : 0);
 
     const tableClass = `acaciadb-grid ${options.className || ''}`.trim();
 
     return `
-        <table class="${escapeHtml(tableClass)}" style="min-width:${minWidth}px; --acaciadb-row-height:${rowHeight}px">
+        <table class="${escapeHtml(tableClass)}" style="width:${gridWidth}px; --acaciadb-row-height:${rowHeight}px">
             <thead>
                 <tr>
                     <th class="row-head"></th>
                     ${columns.map((column, index) => {
-                        const direction = sortState.column === column.name ? sortState.direction : 'none';
+                        const sortIndex = sortFields.findIndex(level => level.field === column.name);
+                        const direction = sortIndex < 0 ? 'none' : sortFields[sortIndex].order.toLowerCase();
                         const width = columnWidths[column.name] || column.width || 110;
                         return `
                             <th style="width:${width}px" class="${index === 0 ? 'selected-head' : ''}" draggable="true" data-header-column="${escapeHtml(column.name)}">
                                 <span class="column-title">${escapeHtml(column.label || column.name)}</span>
                                 <button class="column-sort ${direction !== 'none' ? 'active' : ''}" data-sort-column="${escapeHtml(column.name)}" data-direction="${escapeHtml(direction)}" title="Sort ${escapeHtml(column.label || column.name)}">
-                                    <i class="fas ${direction === 'asc' ? 'fa-sort-up' : direction === 'desc' ? 'fa-sort-down' : 'fa-sort'}" aria-hidden="true"></i>
+                                    ${sortIndex >= 0 ? `<small>${sortIndex + 1}</small>` : ''}<i class="fas ${direction === 'asc' ? 'fa-sort-up' : direction === 'desc' ? 'fa-sort-down' : 'fa-sort'}" aria-hidden="true"></i>
                                 </button>
                                 <span class="column-resizer" data-column-resizer="${escapeHtml(column.name)}" title="Resize column"></span>
                             </th>
@@ -663,7 +673,10 @@ function orderedTableColumns(tableDef, prefs) {
     const byName = new Map(baseColumns.map(column => [column.name, column]));
     const ordered = order.map(name => byName.get(name)).filter(Boolean);
     const missing = baseColumns.filter(column => !order.includes(column.name));
-    return [...ordered, ...missing];
+    const format = tableDef.structure.datasheetFormatting || {};
+    const visible = [...ordered, ...missing].filter(column => !(format.hiddenColumns || []).includes(column.name));
+    const frozen = format.frozenColumns || [];
+    return [...frozen.map(name => visible.find(column => column.name === name)).filter(Boolean), ...visible.filter(column => !frozen.includes(column.name))];
 }
 
 function renamedColumnPrefs(prefs, oldName, newName) {
