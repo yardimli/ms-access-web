@@ -67,9 +67,10 @@ async function showTablePropertiesDialog({ table, columns, properties = {}, tab 
             dialog.querySelectorAll('button').forEach(button => button.disabled = true);
             error.textContent = 'Generating JavaScript…';
             try {
-                const response = await fetch('api/expression.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ purpose: 'validation', tableName: table, columns: columns.filter(c => !c.deleted), expression: form.elements.validationRule.value, interpretNatural: true }) });
-                const data = await response.json();
-                if (!response.ok || !data.ok) throw new Error(data.error || 'Generation failed.');
+                const data = await llmRequest('expression', {
+                    purpose: 'validation', tableName: table, columns: columns.filter(c => !c.deleted),
+                    expression: form.elements.validationRule.value, interpretNatural: true
+                });
                 form.elements.validationJavascript.value = data.javascript;
                 error.textContent = 'JavaScript generated. Choose OK to apply this draft.';
             } catch (failure) { error.textContent = failure.message; }

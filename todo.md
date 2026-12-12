@@ -2,6 +2,10 @@
 
 Last reviewed: 2026-12-12 (table design/datasheet implementation and ribbon audit)
 
+## AI request protection
+
+- [x] Require a session CSRF token and verified reCAPTCHA v3 action, hostname and score for database chat and all expression and event generation requests. Configuration and deployment instructions are in `docs/database-workspaces.md`. Local verification uses simulated provider responses.
+
 ## Shared ribbon layout — 2026-12-12
 
 - [x] Removed the Macro group from Database Tools and Macros & Code from Create.
@@ -433,6 +437,8 @@ AcaciaDB is intended to become a complete, browser-based replacement for Microso
 - **Done when:** Hide/unhide, freeze/unfreeze, field width, row height, gridlines, font, alignment, colors, selection filters, advanced filters, and refresh work and persist where appropriate.
 
 ### ACA-050 — Attachments and binary data
+
+- [x] Set `ALLOW_SERVER_ATTACHMENTS=false` to disable the Server destination and block local file uploads while keeping existing downloads and cloud storage available.
 
 - [x] File storage, open/download, per-drive folder selection, S3 prefixes, legacy conversion and removal of links. Browser tests cover server storage. Live cloud testing requires configured accounts.
 

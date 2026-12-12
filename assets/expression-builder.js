@@ -175,17 +175,7 @@
     }
 
     async function requestJavascriptFromLlm({ expression, columns, tableName, fieldName, purpose, interpretNatural, signal }) {
-        const response = await fetch('api/expression.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ expression, columns, tableName, fieldName, purpose, interpretNatural }),
-            signal
-        });
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok || !payload.ok) {
-            throw new Error(payload.error || 'Expression conversion failed.');
-        }
-        return payload;
+        return llmRequest('expression', { expression, columns, tableName, fieldName, purpose, interpretNatural }, signal);
     }
 
     function openExpressionBuilder(options = {}) {

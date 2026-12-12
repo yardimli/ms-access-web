@@ -22,6 +22,8 @@ Added: 2026-10-05. This is the active, standalone worklist for building the SQL 
 
 - [x] 2026-12-11 dark-theme scan: fixed low-contrast shared validation/memo menus and secondary text in table/property/database/import components. Query-node secondary text already has dark overrides and is covered by the contrast regression fixtures.
 
+- [x] AI calls for database chat and expression generation use session CSRF checks and server-side reCAPTCHA v3 verification. Manual SQL and table editing remain independent of reCAPTCHA.
+
 The table-design workstream is tracked in `todo.md` under “Table design delivery — 2026-12-10”; it does not complete any SQL workspace milestone below.
 
 - [x] Shared table rendering now supports field text alignment, Ctrl+click hyperlinks, and attachment counts. Table Properties supports record validation, saved filters/order, orientation, and read-only paged subdatasheets.

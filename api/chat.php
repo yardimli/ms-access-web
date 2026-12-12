@@ -1,8 +1,10 @@
 <?php
 require_once __DIR__ . '/../lib/database_chat.php';
+require_once __DIR__ . '/../lib/llm_security.php';
+require_llm_security('llm_chat');
+
 try {
     set_time_limit(120);
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') throw new RuntimeException('POST required.');
     $reference = active_database_name();
     if (!str_starts_with($reference, 'sqlite:')) throw new RuntimeException('Chat currently only works with SQLite databases.');
     $request = json_decode(file_get_contents('php://input'), true, 512, JSON_THROW_ON_ERROR);

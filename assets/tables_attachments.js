@@ -58,6 +58,11 @@ async function setupAttachments() {
         <small>Applies to this database in this browser. Existing files stay where they are.</small>`, 'Save location');
     const get = selector => dialog.querySelector(selector);
     const form = get('form'), provider = form.elements.provider;
+    if (!config.serverAllowed) {
+        provider.querySelector('[value="server"]').remove();
+        provider.prepend(new Option('Choose cloud storage…', ''));
+        provider.required = true;
+    }
     provider.value = config.provider;
     form.elements.bucket.value = config.bucket || '';
     form.elements.region.value = config.region || '';
@@ -196,7 +201,12 @@ async function showAttachmentsDialog(value, readOnly = false) {
             ${f.url ? `<button type="button" data-open="${i}">Open</button>` : ''}
             <button type="button" data-download="${i}">Download</button>
             ${readOnly ? '' : `<button type="button" data-remove="${i}">Remove</button>`}</div>`).join('') : 'No files attached.';
-        if (!readOnly) get('[data-location]').textContent = attachmentLocation(config);
+        if (!readOnly) {
+            get('[data-location]').textContent = config.provider ? attachmentLocation(config)
+                : 'Server uploads are disabled. Choose cloud storage to add files.';
+            get('[data-upload]').disabled = !config.provider;
+            get('[type=submit]').disabled = !config.provider && files.some(file => file.blob);
+        }
     }
     if (!readOnly) {
         get('[data-setup]').onclick = async () => {

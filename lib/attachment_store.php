@@ -16,13 +16,14 @@ function attachment_path(string $id): string
 {
     if (!preg_match('/^[a-z0-9-]{1,100}$/D', $id)) throw new RuntimeException('Invalid attachment ID.');
     $dir = dirname(__DIR__) . '/uploads/' . hash('sha256', attachment_key());
-    if (!is_dir($dir) && !mkdir($dir, 0700, true) && !is_dir($dir)) throw new RuntimeException('Cannot create uploads folder.');
     return $dir . '/' . $id . '.bin';
 }
 
 function attachment_write(string $id, string $bytes): void
 {
     $path = attachment_path($id);
+    $dir = dirname($path);
+    if (!is_dir($dir) && !mkdir($dir, 0700, true) && !is_dir($dir)) throw new RuntimeException('Cannot create uploads folder.');
     $iv = random_bytes(12);
     $cipher = openssl_encrypt($bytes, 'aes-256-gcm', attachment_key(), OPENSSL_RAW_DATA, $iv, $tag, $id);
     if ($cipher === false) throw new RuntimeException('Cannot protect attachment.');
@@ -54,9 +55,16 @@ function attachment_get(string $id): array
     return json_decode(attachment_read($id), true, 512, JSON_THROW_ON_ERROR);
 }
 
+function server_attachments_allowed(): bool
+{
+    return filter_var(env_value('ALLOW_SERVER_ATTACHMENTS', 'true'), FILTER_VALIDATE_BOOLEAN);
+}
+
 function attachment_config(): array
 {
-    return is_file(attachment_path('settings')) ? attachment_get('settings') : ['provider' => 'server', 'folder' => 'uploads'];
+    $config = is_file(attachment_path('settings')) ? attachment_get('settings') : ['provider' => 'server', 'folder' => 'uploads'];
+    if ($config['provider'] === 'server' && !server_attachments_allowed()) return ['provider' => '', 'folder' => ''];
+    return $config;
 }
 
 function attachment_manifest(string $link): array
@@ -79,6 +87,7 @@ function attachment_save(array $existing, array $new): string
         if (strlen($bytes) > 5 * 1024 * 1024 || $total > 10 * 1024 * 1024) throw new RuntimeException('Maximum 5 MB per file and 10 MB per field.');
     }
     $config = attachment_config();
+    if ($new && !$config['provider']) throw new RuntimeException('Server uploads are disabled. Choose cloud storage first.');
     foreach ($new as [$name, $bytes]) {
         $id = bin2hex(random_bytes(16));
         $file = ['name' => $name, 'size' => strlen($bytes), 'provider' => $config['provider']];

@@ -38,6 +38,7 @@ const assert = require('node:assert/strict');
         await page.locator('[data-command="before-change"]').click();
         assert.equal(await dialog.locator('[name=enabled]').isChecked(), true);
         assert.match(await dialog.locator('[name=javascript]').inputValue(), /from event/);
+        await require('./mock-recaptcha.cjs')(page);
         await page.route('**/api/expression.php', route => route.fulfill({ json: { ok: true, javascript: 'function(c, api) { api.setField("label", "AI draft"); }', notes: 'Generated test draft.' } }));
         await dialog.locator('[name=prompt]').fill('Set label to AI draft.');
         await dialog.locator('[data-generate]').click();

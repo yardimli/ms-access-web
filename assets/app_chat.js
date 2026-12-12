@@ -65,7 +65,7 @@ async function openDatabaseChat() {
             feedback.textContent = 'Thinking and applying changes…';
             let result;
             try {
-                result = await databaseApi('api/chat.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages }) });
+                result = await llmRequest('chat', { messages });
             } catch (error) {
                 messages.push({ role: 'assistant', content: `Request failed: ${error.message}` }); persist(); render();
                 feedback.textContent = 'Request failed. For a connection failure, inspect the database before resending; the server may have completed the request.';

@@ -31,6 +31,7 @@ const assert = require('node:assert/strict');
             assert.equal(box.height, initialBox.height, `Dialog height changed on ${tab}`);
             assert.equal(box.width, initialBox.width, `Dialog width changed on ${tab}`);
         }
+        await require('./mock-recaptcha.cjs')(page);
         await page.route('**/api/expression.php', route => route.fulfill({ json: { ok: true, javascript: 'function(fields) { return Number(fields.qty) > 0 && fields.start_date <= fields.end_date; }' } }));
         await dialog.locator('[name=validationRule]').fill('Quantity must be positive and start date must not be after end date.');
         await dialog.locator('[data-generate-validation]').click();

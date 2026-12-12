@@ -6,6 +6,10 @@ Open **Database Tools → Attachments** or double-click an Attachment cell and c
 - **Google Drive** and **Microsoft OneDrive** use **Connect account**. Sign in, open the destination folder and choose **Save location**. Use **Up** to return to a parent. The drive root is also available.
 - **Amazon S3** uses an existing bucket, AWS region, access key ID and secret. Enter a folder prefix such as `database/receipts`, or leave it empty for the bucket root. The setup checks listing access. The first upload creates the prefix. Grant ListBucket for the chosen prefix and GetObject and PutObject on its objects. Use a dedicated restricted key. Temporary session tokens and custom S3 endpoints are unsupported.
 
+## Demo servers
+
+Set `ALLOW_SERVER_ATTACHMENTS=false` in `.env` to disable new server attachments across all workspaces, including those previously configured for Server. The default is `true`. Existing downloads still work. Users must configure cloud storage before adding files. Cloud uploads still pass through PHP temporary storage, and encrypted settings and file lists remain in `uploads/`. This setting does not affect database imports.
+
 ## Configure drive sign-in
 
 Serve the application over HTTPS. For local development use an OAuth-compatible localhost address. Set environment variables in the PHP server process, outside the public directory. Restart PHP after changing them.

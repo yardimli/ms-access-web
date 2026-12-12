@@ -1,6 +1,7 @@
 <?php
 
-require_once __DIR__ . '/../lib/db.php';
+require_once __DIR__ . '/../lib/llm_security.php';
+require_llm_security('llm_expression');
 
 function expression_log(array $entry): void
 {

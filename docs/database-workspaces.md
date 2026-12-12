@@ -26,6 +26,24 @@ SQLite supports the application's ordinary record and design operations. Existin
 
 ## Database assistant
 
+### AI request security
+
+Configure a [Google reCAPTCHA v3](https://developers.google.com/recaptcha/docs/v3) web key for the hostname where the application runs. Add these entries to the project's private `.env` alongside the OpenRouter settings. Keep the secret key on the server.
+
+```dotenv
+RECAPTCHA_SITE_KEY=your_public_site_key
+RECAPTCHA_SECRET_KEY=your_private_secret_key
+RECAPTCHA_MIN_SCORE=0.5
+```
+
+Optionally set `RECAPTCHA_HOSTNAME` to the exact public hostname without a scheme or port. Otherwise the server checks against the request hostname. Use a threshold between 0 and 1. Google recommends starting with 0.5 and tuning it using real traffic.
+
+The application uses PHP session cookies for CSRF checks. When you request AI, it loads Google's script, executes the `llm_chat` or `llm_expression` action, and submits a fresh token for [server verification](https://developers.google.com/recaptcha/docs/verify). Verification must succeed before the model is called. The checks cover database chat, calculated fields, defaults, validation and table event generation. Manual editing and running saved scripts do not require Google. Missing keys disable AI requests.
+
+For local development, run `php -S 127.0.0.1:8765 router.php` from the project root. The router blocks requests for dotfiles. In production use HTTPS and configure your server to deny access to `.env` and other private files. The included Apache rule requires .htaccess overrides. Other servers need an equivalent rule.
+
+### Using database chat
+
 The header's **Tell me what you want to do** button opens chat for the current SQLite database. MySQL/MariaDB databases show an unsupported-database message. Configure `OPENROUTER_API_KEY` and `OPENROUTER_CHAT_MODEL` in `.env`; the model falls back to `OPENROUTER_MODEL` when the chat-specific setting is absent.
 
 Each request sends the conversation and table schemas, relationships, indexes, and saved form/query/report structures to OpenRouter. Table rows and cached report data are excluded. Conversation history stays in localStorage, separately for each browser workspace and database, until **Reset Chat** is clicked. Resetting chat does not undo database changes.

@@ -35,9 +35,10 @@ async function showTableEventDialog({ table, event }) {
             try {
                 if (action === 'generate') {
                     if (!form.elements.prompt.value.trim()) throw new Error('Describe what the event should do first.');
-                    const response = await fetch('api/expression.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ purpose: 'table-event', tableName: table, eventName: event, expression: form.elements.prompt.value, interpretNatural: true }) });
-                    const data = await response.json();
-                    if (!response.ok || !data.ok) throw new Error(data.error || 'Generation failed.');
+                    const data = await llmRequest('expression', {
+                        purpose: 'table-event', tableName: table, eventName: event,
+                        expression: form.elements.prompt.value, interpretNatural: true
+                    });
                     form.elements.javascript.value = data.javascript;
                     result.textContent = 'Draft generated. Enable and save the event when ready.\n' + (data.notes || '');
                 } else {

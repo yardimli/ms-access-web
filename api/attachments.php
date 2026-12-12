@@ -14,6 +14,13 @@ try {
     $action = $_POST['action'] ?? 'read';
     $provider = (string)($_POST['provider'] ?? '');
     $config = attachment_config();
+    if (!server_attachments_allowed() && (
+        ($action === 'setup' && $provider === 'server') ||
+        ($action === 'upload' && !$config['provider'] && !empty($_FILES['files']))
+    )) {
+        json_response(['ok' => false, 'error' => 'Server uploads are disabled. Choose cloud storage first.'], 403);
+        exit;
+    }
     $pending = $_SESSION['attachment_drive'][$scope] ?? null;
     $selected = $pending && $pending['provider'] === $provider ? $pending : $config;
     $result = [];
@@ -87,6 +94,7 @@ try {
             throw new RuntimeException('Unknown attachment action.');
     }
     $result['config'] = array_intersect_key($config, array_flip(['provider','folder','path','bucket','region']));
+    $result['config']['serverAllowed'] = server_attachments_allowed();
     json_response(['ok' => true] + $result);
 } catch (Throwable $error) {
     json_response(['ok' => false, 'error' => $error->getMessage()], 400);
